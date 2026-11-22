@@ -295,7 +295,7 @@ function mut(fn){ if(OFF===EMBED){ T.draftBase=JSON.stringify(EMBED); OFF=JSON.p
 const isDirty=()=>JSON.stringify(OFF)!==JSON.stringify(EMBED);
 const LV={
   kid :{label:'國小',     newPer:3, revCap:5, ratio:1.5,  speed:0.8, types:['en2zh','zh2en','listen']},
-  teen:{label:'國中・高中', newPer:6, revCap:12, ratio:2, speed:0.9, types:['en2zh','listen']}   /* 拼字、填空只在「打字練習」出現，一般複習只考選擇題 */
+  teen:{label:'國中・高中', newPer:6, revCap:12, ratio:2, speed:0.9, types:['en2zh','zh2en','listen']}   /* 拼字、填空只在「打字練習」出現，一般複習只考選擇題 */
 };
 const MAXI=30;               // 複習間隔上限(天)
 const KEY='vocab-review-v1', TKEY='vocab-review-teacher-v1', DKEY='vocab-data-v1';
