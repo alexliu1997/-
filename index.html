@@ -369,13 +369,32 @@ function clozeOf(it){
 function ulogOf(sid,t){ const k=sid+'|'+t; return P.ulog[k]||(P.ulog[k]={nw:0,rv:0,ok:0,tot:0}) }
 /* 每天新字數：學生自己調(P.daily)，複習上限照原本比例跟著算 */
 function quota(){ const L=LV[P.level], n=clamp(Math.round(Number(P.daily)||L.newPer),1,30); return {newPer:n, revCap:Math.max(3,Math.ceil(n*L.ratio))} }
+/* 答錯多就放慢：看前 7 天（不含今天）的複習答對率，太低時新字減量，空出來的名額給複習 */
+const SLOW_AT=0.75, STOP_AT=0.6, ACC_MIN=10;
+function recentAcc(get){
+  const t=todayStr(); let ok=0,n=0;
+  for(let i=1;i<=7;i++){ const g=get(addDays(t,-i)); if(!g||!g.rv) continue;
+    if(g.rok!=null){ ok+=g.rok; n+=g.rv } else { ok+=g.ok||0; n+=g.tot||0 } }   // 舊紀錄沒有 rok，就用當天全部答對率
+  return n>=ACC_MIN?ok/n:null;
+}
+function effQuota(get,hasDue){
+  const Q=quota(), L=LV[P.level], acc=recentAcc(get);
+  let nw=Q.newPer;
+  if(acc!=null&&acc<STOP_AT) nw=hasDue?0:Math.ceil(Q.newPer/2);   // 沒有字要複習時不全停，免得卡住
+  else if(acc!=null&&acc<SLOW_AT) nw=Math.ceil(Q.newPer/2);
+  return {newPer:nw, revCap:Q.revCap+Math.ceil((Q.newPer-nw)*L.ratio), acc, cut:nw<Q.newPer, full:Q.newPer};
+}
+/* 卡關字：累計答錯 STUCK 次以上、還沒熟。複習時先看完整單字卡再考 */
+const STUCK=3;
+function isStuck(c){ return !!c&&(c.wrong||0)>=STUCK&&c.S<7 }
 function rememberSet(id){ if(P.last!==id){ P.last=id; saveP() } }
 function planSet(s){
-  const t=todayStr(), Q=quota(), lg=ulogOf(s.id,t);
+  const t=todayStr(), lg=ulogOf(s.id,t);
   const rt=x=>retr(dnum(t)-dnum(P.cards[x.id].last),P.cards[x.id].S);
   const due=s.items.filter(x=>P.cards[x.id]&&P.cards[x.id].due<=t).sort((a,b)=>rt(a)-rt(b));
+  const Q=effQuota(d=>P.ulog[s.id+'|'+d],due.length>0);
   return {rev:due.slice(0,Math.max(0,Q.revCap-lg.rv)).map(x=>x.id),
-          nw:s.items.filter(x=>!P.cards[x.id]).slice(0,Math.max(0,Q.newPer-lg.nw)).map(x=>x.id)};
+          nw:s.items.filter(x=>!P.cards[x.id]).slice(0,Math.max(0,Q.newPer-lg.nw)).map(x=>x.id), q:Q};
 }
 function addItem(s,w,zh,ex){
   w=w.replace(/\s+/g,' ').trim(); zh=zh.trim(); ex=(ex||'').trim();
@@ -523,13 +542,14 @@ function hwSets(){
 }
 function hwItems(){ const seen=new Set(), out=[]; hwSets().forEach(s=>s.items.forEach(it=>{ if(!seen.has(it.id)){ seen.add(it.id); out.push(it) } })); return out }
 function planToday(){
-  const t=todayStr(), Q=quota(), lg=logOf(t), H=hwItems();
+  const t=todayStr(), lg=logOf(t), H=hwItems();
   const due=H.filter(d=>P.cards[d.id]&&P.cards[d.id].due<=t)
     .sort((a,b)=>retr(dnum(t)-dnum(P.cards[a.id].last),P.cards[a.id].S)-retr(dnum(t)-dnum(P.cards[b.id].last),P.cards[b.id].S));
+  const Q=effQuota(d=>P.log[d],due.length>0);
   const rev=due.slice(0,Math.max(0,Q.revCap-lg.rv)).map(d=>d.id);
   const fresh=H.filter(d=>!P.cards[d.id]).map(d=>d.id);
   const nw=fresh.slice(0,Math.max(0,Q.newPer-lg.nw));
-  return {rev,nw,backlog:Math.max(0,due.length-rev.length)};
+  return {rev,nw,backlog:Math.max(0,due.length-rev.length),q:Q};
 }
 function ensureDone(){
   const t=todayStr(), lg=logOf(t), pl=planToday();
@@ -647,7 +667,11 @@ function viewTypeSetup(){
 function setEntry(){
   const e=S.queue[0];
   S.q=makeQ(e.id,e.kind==='practice'?'review':e.kind);
-  S.phase='ask';   /* 不再先看單字卡：認識新字改用首頁「翻單字卡」，這裡直接考試 */
+  if(e.first&&e.kind==='review'&&!S.practice&&isStuck(P.cards[e.id])){
+    e.relearn=true;   // 剛看完卡就考英翻中太簡單，盡量換別的題型
+    for(let i=0;i<6&&S.q.type==='en2zh';i++) S.q=makeQ(e.id,'review');
+  }
+  S.phase=e.relearn&&e.first?'intro':'ask';   /* 不再先看單字卡：認識新字改用首頁「翻單字卡」，這裡直接考試 */
   S.last=null; S.t0=Date.now(); S.hl=0;
   if(S.phase==='ask'&&S.q.type==='listen') setTimeout(()=>{ if(S&&S.phase==='ask'&&S.queue[0]===e) say(itemOf(e.id).w) },250);
 }
@@ -657,11 +681,11 @@ function answer(correct,given){
   if(e.first){
     S.tot++; if(correct) S.ok++;
     if(!S.practice){
-      const lg=S.scope?ulogOf(S.scope,t):logOf(t), g=correct?3:1;
+      const lg=S.scope?ulogOf(S.scope,t):logOf(t), g=correct?(e.relearn?2:3):1;   // 卡關字先看過卡才答對，只算「勉強記得」，間隔拉得比較短
       const c0=P.cards[e.id], el=c0?Math.max(0,dnum(t)-dnum(c0.last)):-1;
       logAnswer([Date.now().toString(36)+Math.random().toString(36).slice(2,6), Date.now(), e.id, e.kind==='new'?'new':'rev', S.q.type, correct?1:0,
         el, c0?Math.round(c0.S*100)/100:0, c0?Math.round(retr(el,c0.S)*1000)/1000:0, Math.min(120,Math.round((Date.now()-(S.t0||Date.now()))/1000)), S.scope?'self':'hw',0]);
-      if(e.kind==='new'){ learnNew(e.id,g,t); lg.nw++ } else { reviewCard(P.cards[e.id],g,t); lg.rv++ }
+      if(e.kind==='new'){ learnNew(e.id,g,t); lg.nw++ } else { reviewCard(P.cards[e.id],g,t); lg.rv++; lg.rok=(lg.rok||0)+(correct?1:0) }
       lg.tot++; if(correct) lg.ok++;
       saveP();
     }else if(S.typing){
@@ -672,7 +696,7 @@ function answer(correct,given){
       saveP();
     }
   }
-  if(!correct&&(e.tries||0)<2) S.queue.push({id:e.id,kind:'again',src:e.kind==='again'?e.src:e.kind,first:false,tries:(e.tries||0)+1});
+  if(!correct&&(e.tries||0)<2) S.queue.push({id:e.id,kind:'again',src:e.kind==='again'?e.src:e.kind,first:false,tries:(e.tries||0)+1,relearn:!!e.relearn});
 }
 function nextEntry(){
   const e=S.queue.shift();
@@ -783,7 +807,7 @@ function viewHome(){
   }else if(free){
     const ul=ulogOf(fs.id,t);
     if(remain){
-      status='<p class="note" style="text-align:center">自己選的單字本，練完一輪就算今天打卡。</p>';
+      status='<p class="note" style="text-align:center">自己選的單字本，練完一輪就算今天打卡。</p>'+`${pl.q&&pl.q.cut&&remain?`<p class="note" style="text-align:center">最近幾天複習答對率 ${Math.round(pl.q.acc*100)}%，今天新字先從 ${pl.q.full} 個減為 ${pl.q.newPer} 個，把之前的字記熟再往前。</p>`:''}`;
       action=`<button class="btn go" data-a="start-set" data-id="${fs.id}">${ul.nw+ul.rv?'繼續複習':'開始複習'}</button>`;
     }else{
       status='<p class="status">這本今天練完了 🎉'+(tomorrow?`　明天有 ${tomorrow} 個字要複習`:'')+'</p>';
@@ -796,7 +820,7 @@ function viewHome(){
     status='<p class="status">今天是休息日，不用背單字。</p>';
     action=remain?`<button class="btn go ghost" data-a="start">還是想練習</button>`:'';
   }else{
-    status=pl.backlog?`<p class="note" style="text-align:center">還有 ${pl.backlog} 個字待複習，會分到接下來幾天，不用一次補完。</p>`:'';
+    status=(pl.backlog?`<p class="note" style="text-align:center">還有 ${pl.backlog} 個字待複習，會分到接下來幾天，不用一次補完。</p>`:'')+`${pl.q&&pl.q.cut&&remain?`<p class="note" style="text-align:center">最近幾天複習答對率 ${Math.round(pl.q.acc*100)}%，今天新字先從 ${pl.q.full} 個減為 ${pl.q.newPer} 個，把之前的字記熟再往前。</p>`:''}`;
     action=`<button class="btn go" data-a="start">${lg.nw+lg.rv?'繼續複習':'開始複習'}</button>`;
   }
   const canType=items.some(x=>P.cards[x.id]);
@@ -916,7 +940,7 @@ function viewSession(){
     <div class="row between"><button class="btn ghost small" data-a="${S.scope?'open-set':'home'}" data-id="${S.scope||''}">離開</button><span class="note">${done}／${S.total}${S.practice?'・加強練習':''}</span></div>
     <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>`;
   if(S.phase==='intro'){
-    return `<div class="wrap">${head}<span class="tag" style="align-self:flex-start">新字</span>${wordCard(it)}
+    return `<div class="wrap">${head}${e.relearn?'<p class="note">這個字已經錯好幾次了，先把字義和例句看清楚，等一下再考。</p>':'<span class="tag" style="align-self:flex-start">新字</span>'}${wordCard(it)}
       <button class="btn block" data-a="intro-go">我記住了，來練習</button></div>`;
   }
   const fb=S.phase==='fb', right=fb&&S.last.correct;
@@ -945,7 +969,7 @@ function viewSession(){
     const ans=(q.type==='spell'||q.type==='cloze')&&!right?`<p>正確答案：<b>${esc(q.type==='spell'?it.w:clozeOf(it))}</b></p>`:'';
     /* 複習／加強練習：直接考試，不再顯示單字卡；答錯時只給一行正確答案。新字才顯示完整單字卡 */
     const e0=S.queue[0], quiz=(e0.kind==='again'?e0.src:e0.kind);
-    const noCard=quiz==='review'||quiz==='practice';
+    const noCard=(quiz==='review'||quiz==='practice')&&!e0.relearn;
     const brief=noCard&&!right?`<p class="row" style="gap:8px">${(q.type==='spell'||q.type==='cloze')?'':'<span>正確答案：</span>'}<b>${esc(it.w)}</b> <span class="note">${esc(it.zh)}</span>${spkBtn(it.w)}</p>`:'';
     result=`<div aria-live="polite" class="stack"><div class="banner ${right?'ok':'no'}">${msg}</div>${ans}${noCard?brief:wordCard(it)}
       ${!right&&S.queue[0].first?'<p class="note">這個字等一下會再出現一次。</p>':''}
@@ -1295,7 +1319,9 @@ function viewTDetail(){
       :'<p class="note">這天沒有回報紀錄。</p>')+'</div>';
   }
   const qs=Object.entries(h.qs||{}).sort((a,b)=>b[1][0]-a[1][0]);
-  const wrong=(h.wrong||[]).map(([id,n])=>{ const it=BYID[id]; return `<b>${esc(it?it.w:id)}</b>${it?` <span class="note">${esc(it.zh||'')}</span>`:''} <span class="note">×${n}</span>` });
+  const wl=x=>{ const [id,n]=x, it=BYID[id]; return `<b>${esc(it?it.w:id)}</b>${it?` <span class="note">${esc(it.zh||'')}</span>`:''} <span class="note">×${n}</span>` };
+  const stuck=(h.wrong||[]).filter(x=>x[1]>=STUCK).map(wl);
+  const wrong=(h.wrong||[]).filter(x=>x[1]<STUCK).map(([id,n])=>{ const it=BYID[id]; return `<b>${esc(it?it.w:id)}</b>${it?` <span class="note">${esc(it.zh||'')}</span>`:''} <span class="note">×${n}</span>` });
   return head+`
     <div class="card stack"><div class="row between"><h2>${yr} 年</h2><span class="row">
       <button class="btn ghost small" data-a="tyear" data-d="-1" ${years.indexOf(yr)<=0?'disabled':''} aria-label="前一年">‹</button>
@@ -1314,6 +1340,7 @@ function viewTDetail(){
     <div class="card stack"><h2>答題統計（全部紀錄）</h2>
       ${h.nAns?`<p class="note">共 ${h.nAns} 題，平均每題 ${h.avgSec} 秒。答題紀錄從開始記錄的那天起算。</p>
       <table><thead><tr><th>題型</th><th>題數</th><th>答對率</th></tr></thead><tbody>${qs.map(([q,v])=>`<tr><td>${esc(QT_ZH[q]||q)}</td><td class="num">${v[0]}</td><td class="num">${Math.round(v[1]/v[0]*100)}%</td></tr>`).join('')}</tbody></table>
+      ${stuck.length?`<div><h2>卡關的字（答錯 ${STUCK} 次以上）</h2><p class="note">學生複習到這些字時，會先看完整單字卡再考。上課可以直接拿出來處理。</p><p>${stuck.join('　')}</p></div>`:''}
       ${wrong.length?`<div><h2>最常答錯</h2><p>${wrong.join('　')}</p></div>`:''}`:'<p class="note">還沒有答題紀錄。</p>'}
     </div></div>`;
 }
