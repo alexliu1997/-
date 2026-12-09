@@ -169,6 +169,7 @@ td.num{ font-variant-numeric:tabular-nums }
 .bc-main{ position:relative; z-index:1; font:inherit; color:inherit; background:none; border:0; width:100%; text-align:left; cursor:pointer;
   display:flex; flex-direction:column; justify-content:space-between; gap:16px; min-height:152px; padding:18px 18px 16px }
 .bc-title{ font-size:1.3rem; font-weight:700; line-height:1.3; padding-right:88px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere }
+.bc-sub{ font-size:.88rem; opacity:.85; padding-right:88px }
 .bc-meta{ display:flex; justify-content:space-between; gap:10px; font-size:.92rem; font-variant-numeric:tabular-nums }
 .bc-bar{ display:block; background:rgba(255,255,255,.3) } .bc-bar > i{ background:var(--banner-fill) }
 .bc-tag{ position:absolute; top:14px; right:14px; z-index:2; font:inherit; font-weight:600; font-size:.88rem; min-height:36px; padding:.2em .95em;
@@ -791,11 +792,13 @@ function viewHome(){
   const counts={new:0,learning:0,known:0}; items.forEach(d=>counts[stage(P.cards[d.id])]++);
   const learned=items.length-counts.new, pct=items.length?Math.round(learned/items.length*100):0;
   const tomorrow=items.filter(d=>P.cards[d.id]&&P.cards[d.id].due<=addDays(t,1)&&P.cards[d.id].due>t).length;
-  const title=free?fs.name:!hs.length?'選一本單字本':hs.length===1?hs[0].name:hs[0].name+' 等 '+hs.length+' 本';
+  /* 功課有好幾本時，標題只放正在背的那本（第一本還有未學字的），另外一行寫共幾本 */
+  const cur=hs.find(x=>x.items.some(d=>!P.cards[d.id]))||hs[0];
+  const title=free?fs.name:!hs.length?'選一本單字本':cur.name, multi=!free&&hs.length>1;
   const card=`<div class="bcard">
     <button class="bc-main" data-a="books" aria-label="換一本單字本，看各本進度">
-      <span class="bc-title">${esc(title)} ⇄</span>
-      <span class="stack" style="gap:8px"><span class="bc-meta">${items.length?`<span>已學 ${pct}%</span><span>${learned}/${items.length} 字</span>`:'<span>老師還沒有出功課，點這裡挑一本來練習</span>'}</span>
+      <span class="stack" style="gap:4px"><span class="bc-title">${esc(title)} ⇄</span>${multi?`<span class="bc-sub">功課共 ${hs.length} 本，目前背到第 ${hs.indexOf(cur)+1} 本</span>`:''}</span>
+      <span class="stack" style="gap:8px"><span class="bc-meta">${items.length?`<span>已學 ${pct}%</span><span>${multi?hs.length+' 本合計 ':''}${learned}/${items.length} 字</span>`:'<span>老師還沒有出功課，點這裡挑一本來練習</span>'}</span>
         <span class="bar bc-bar" aria-hidden="true"><i style="width:${pct}%"></i></span></span>
     </button>
     ${items.length?(free?`<button class="bc-tag" data-a="open-set" data-id="${fs.id}">單字表</button>`:'<button class="bc-tag" data-a="browse">單字表</button>'):''}
