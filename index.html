@@ -1161,7 +1161,7 @@ function viewParent(){
   const rest=x=>rd.includes(wdayOf(x));
   const mark=x=>{ const r=by[x];
     if(r&&r.dn) return ['✓','完成'];
-    if(r&&r.hn===0) return ['—','沒功課'];
+    if(r&&r.hn===0) return (r.xn||r.xr)?['✓','自己選單字本練習']:['—','沒功課'];   // 沒功課但有自己練，也算有背
     if(rest(x)) return ['休','休息日'];
     if(r&&r.nw+r.rv>0) return ['△','練習了一部分'];
     if(x===t) return ['…','今天還沒開始'];
@@ -1170,7 +1170,7 @@ function viewParent(){
   const wk=days.map(x=>by[x]).filter(Boolean), sum=k=>wk.reduce((a,r)=>a+(r[k]||0),0);
   let status;
   if(tr&&tr.dn) status=['完成','今天的單字背完了。'];
-  else if(tr&&tr.hn===0) status=['沒功課','老師目前還沒有出功課。'];
+  else if(tr&&tr.hn===0) status=(tr.xn||tr.xr)?['完成','今天用自己選的單字本練習過了。']:['沒功課','老師目前還沒有出功課。'];
   else if(rest(t)) status=['休息日','今天是休息日，不用背單字。'];
   else if(tr&&tr.nw+tr.rv>0) status=['進行中','今天背了一部分，還沒完成。'];
   else status=['還沒背','今天還沒開始背。'];
@@ -1181,7 +1181,7 @@ function viewParent(){
       ${ago>0?`<p class="note">最近一次更新是 ${ago===1?'昨天':mmdd(last.d)}。</p>`:''}</div>
     <div class="card stack"><h2>最近 7 天</h2>
       <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center">${days.map(x=>{ const m=mark(x); return `<div style="border:var(--bw) solid var(--line);border-radius:var(--radius);padding:.4em 0"><div class="note">${esc(mmdd(x))}<br>週${WD[wdayOf(x)]}</div><div style="font-size:1.3rem;font-weight:700" aria-label="${m[1]}">${m[0]}</div></div>` }).join('')}</div>
-      <p class="note">✓ 完成　△ 練習了一部分　✗ 沒有背　休 休息日　— 沒功課</p>
+      <p class="note">✓ 完成（含自己選的單字本）　△ 練習了一部分　✗ 沒有背　休 休息日　— 沒功課</p>
       <p class="note">這 7 天共背新字 ${sum('nw')} 個、複習 ${sum('rv')} 次。</p>${sum('xn')||sum('xr')?`<p class="note">自己選的單字本（非作業）：新字 ${sum('xn')} 個、複習 ${sum('xr')} 次。</p>`:''}</div></div>
     <p class="note">此頁面僅供追蹤學習進度，無法編輯。進度會在孩子完成練習後更新。</p></div>`;
 }
