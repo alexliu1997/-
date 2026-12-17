@@ -1,44 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
 <title>每日單字</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="preload" href="assets/fonts/book.woff" as="font" type="font/woff" crossorigin>
 <style id="appcss">
-/* Layout: a narrow column of rounded white cards on a soft blue-gray page (modelled on the 扇貝 look).
-   Two looks share one set of tokens: [data-level="kid"] is rounder, larger, orange; teen is mint-green. */
+/* 2026-12 改版第一階段：米白底、細線、襯線大標題（依 ChatGPT 設計稿）。
+   色彩、字體、圓角都集中在這些變數。國小版（kid）目前只放大字級，配色等 ChatGPT 設計後再調。
+   夜間配色是暫用版，等 ChatGPT 提供設計稿再換。 */
+@font-face{ font-family:Book; src:url(assets/fonts/book.woff) format("woff"); font-display:swap }
 :root{
   color-scheme:light;
-  --bg:#EEF2F7; --surface:#FFFFFF; --fg:#2A2F36; --muted:#5E6775; --line:#E1E6ED; --line2:#C9D1DC;
-  --accent:#0E8E75; --accent-text:#0B7763; --accent-ink:#FFFFFF; --accent-soft:#DDF3EB;
-  --grad:linear-gradient(100deg,#2FA570,#12A38C); --btn-shadow:rgba(18,163,140,.30);
-  --banner:linear-gradient(135deg,#2C6E73 0%,#1E8A78 60%,#34A27A 100%); --banner-fill:#8DEBC0;
-  --yellow:#FFD95A; --yellow-ink:#3B2F00; --sun:#FFD95A; --sun2:rgba(255,140,100,.45); --dot:#D5DCE7; --today:#DDE3EC;
-  --good:#217A49; --good-soft:#DDF1E5; --bad:#B23B3B; --bad-soft:#F7E0E0; --warn:#8A5A00; --warn-soft:#FBEFD2;
-  --radius:14px; --card-r:18px; --bw:1px; --fs:16px; --word:2.2rem; --pad:18px;
-  --shadow:0 2px 14px rgba(45,70,110,.08); --cardbd:transparent;
-  --ui:'Noto Sans','Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+  --bg:#FAF8F2; --surface:#FFFDF8; --fg:#252821; --muted:#68655E; --line:#DDD8CE; --line2:#CECABE;
+  --accent:#836338; --accent-text:#745933; --accent-ink:#FFFFFF; --accent-soft:#EFE8DA; --accent-hover:#93663B;
+  --grad:#262923; --btn-ink:#FFFFFF; --btn-shadow:transparent;
+  --banner:#4D6862; --banner-fill:#E4DED0;
+  --yellow:#EFE8DA; --yellow-ink:#745933; --sun:transparent; --sun2:transparent; --dot:transparent; --today:#ECE7DC;
+  --good:#426651; --good-soft:#E3EBE4; --bad:#943F42; --bad-soft:#F3E3E1; --warn:#7A5A1E; --warn-soft:#F3EAD6;
+  --radius:4px; --card-r:4px; --bw:1px; --fs:16px; --word:2.2rem; --pad:18px;
+  --shadow:none; --cardbd:var(--line);
+  --ui:Arial,'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+  --serif:Book,Georgia,'Noto Serif TC','Songti TC','PMingLiU',serif;
+  --cover-ink:#202B28; --ivory:#FAF8F2;
 }
-:root[data-level="kid"]{ --bg:#E8F2FB; --accent:#D9480F; --accent-text:#B33A06; --accent-soft:#FFE6D6;
-  --grad:linear-gradient(100deg,#E5701A,#D9480F); --btn-shadow:rgba(217,72,15,.30);
-  --banner:linear-gradient(135deg,#E5701A 0%,#D9480F 100%); --banner-fill:#FFE08A;
-  --radius:20px; --card-r:26px; --bw:2px; --fs:19px; --word:2.9rem; --pad:20px }
+:root[data-level="kid"]{ --bw:2px; --fs:19px; --word:2.9rem; --pad:20px }
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){ color-scheme:dark; --bg:#0E1513; --surface:#17201E; --fg:#E7EDEA; --muted:#98A5A0; --line:#27332F; --line2:#3A4A45;
-    --accent:#4FD1B0; --accent-text:#74E0C5; --accent-ink:#06231C; --accent-soft:#1B3A33;
-    --grad:linear-gradient(100deg,#2A9467,#11877A); --btn-shadow:rgba(0,0,0,.35);
-    --banner:linear-gradient(135deg,#1F4C52 0%,#176A5C 60%,#23785A 100%); --banner-fill:#8DEBC0;
-    --sun:rgba(255,217,90,.75); --sun2:rgba(255,140,100,.4); --dot:#1F2B28; --today:#27332F;
-    --good:#6FD39A; --good-soft:#1B3326; --bad:#FF9494; --bad-soft:#3A2121; --warn:#F0C36A; --warn-soft:#3A2F14; --shadow:none; --cardbd:var(--line) }
-  :root:not([data-theme="light"])[data-level="kid"]{ --bg:#101923; --surface:#192431; --accent:#FF9A66; --accent-text:#FFB38A; --accent-ink:#2B1105; --accent-soft:#3B2418;
-    --grad:linear-gradient(100deg,#D96A1E,#B8420E); --banner:linear-gradient(135deg,#C2601A 0%,#9C3A0B 100%); --banner-fill:#FFD27A }
+  :root:not([data-theme="light"]){ color-scheme:dark; --bg:#1A1C17; --surface:#22251F; --fg:#ECE8DD; --muted:#A8A398; --line:#34372F; --line2:#4A4D43;
+    --accent:#C9A877; --accent-text:#D8BC8E; --accent-ink:#1A1C17; --accent-soft:#3A3326; --accent-hover:#E0C79C;
+    --grad:#ECE8DD; --btn-ink:#1A1C17; --today:#34372F; --yellow:#3A3326; --yellow-ink:#D8BC8E;
+    --good:#8DBB9C; --good-soft:#24332A; --bad:#E39A9C; --bad-soft:#3A2526; --warn:#E0C58A; --warn-soft:#3A3220; --cardbd:var(--line) }
 }
-:root[data-theme="dark"]{ color-scheme:dark; --bg:#0E1513; --surface:#17201E; --fg:#E7EDEA; --muted:#98A5A0; --line:#27332F; --line2:#3A4A45;
-    --accent:#4FD1B0; --accent-text:#74E0C5; --accent-ink:#06231C; --accent-soft:#1B3A33;
-    --grad:linear-gradient(100deg,#2A9467,#11877A); --btn-shadow:rgba(0,0,0,.35);
-    --banner:linear-gradient(135deg,#1F4C52 0%,#176A5C 60%,#23785A 100%); --banner-fill:#8DEBC0;
-    --sun:rgba(255,217,90,.75); --sun2:rgba(255,140,100,.4); --dot:#1F2B28; --today:#27332F;
-    --good:#6FD39A; --good-soft:#1B3326; --bad:#FF9494; --bad-soft:#3A2121; --warn:#F0C36A; --warn-soft:#3A2F14; --shadow:none; --cardbd:var(--line) }
-:root[data-theme="dark"][data-level="kid"]{ --bg:#101923; --surface:#192431; --accent:#FF9A66; --accent-text:#FFB38A; --accent-ink:#2B1105; --accent-soft:#3B2418;
-    --grad:linear-gradient(100deg,#D96A1E,#B8420E); --banner:linear-gradient(135deg,#C2601A 0%,#9C3A0B 100%); --banner-fill:#FFD27A }
+:root[data-theme="dark"]{ color-scheme:dark; --bg:#1A1C17; --surface:#22251F; --fg:#ECE8DD; --muted:#A8A398; --line:#34372F; --line2:#4A4D43;
+    --accent:#C9A877; --accent-text:#D8BC8E; --accent-ink:#1A1C17; --accent-soft:#3A3326; --accent-hover:#E0C79C;
+    --grad:#ECE8DD; --btn-ink:#1A1C17; --today:#34372F; --yellow:#3A3326; --yellow-ink:#D8BC8E;
+    --good:#8DBB9C; --good-soft:#24332A; --bad:#E39A9C; --bad-soft:#3A2526; --warn:#E0C58A; --warn-soft:#3A3220; --cardbd:var(--line) }
 
 html{ -webkit-text-size-adjust:100% }
 body{ margin:0; position:relative; background:var(--bg); color:var(--fg); font:var(--fs)/1.55 var(--ui); padding-block:20px 48px;
@@ -62,7 +58,7 @@ h2{ font-size:1.05rem; font-weight:700 }
 .between{ justify-content:space-between }
 .card{ background:var(--surface); border:1px solid var(--cardbd); border-radius:var(--card-r); box-shadow:var(--shadow); padding:var(--pad); min-width:0 }
 .btn{ font:inherit; font-weight:600; min-height:48px; padding:.7em 1.3em; border-radius:999px; border:var(--bw) solid transparent;
-  background:var(--grad); color:#fff; cursor:pointer; text-align:center }
+  background:var(--grad); color:var(--btn-ink); cursor:pointer; text-align:center }
 .btn.ghost{ background:transparent; color:var(--fg); border-color:var(--line2) }
 .btn.ghost.on{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent-text); font-weight:700 }
 .btn.soft{ background:var(--accent-soft); color:var(--accent-text) }
@@ -189,7 +185,7 @@ td.num{ font-variant-numeric:tabular-nums }
 .topbar{ display:flex; align-items:center; gap:10px }
 .back{ width:44px; height:44px; flex:none; border-radius:50%; border:var(--bw) solid var(--cardbd); background:var(--surface); box-shadow:var(--shadow); color:var(--fg); display:inline-flex; align-items:center; justify-content:center; cursor:pointer }
 .pgtitle{ font-size:1.55rem; font-weight:700; display:flex; align-items:center; gap:10px; flex-wrap:wrap }
-.pill-s{ background:var(--grad); color:#fff; font-size:.85rem; font-weight:700; padding:.15em .85em; border-radius:999px }
+.pill-s{ background:var(--grad); color:var(--btn-ink); font-size:.85rem; font-weight:700; padding:.15em .85em; border-radius:999px }
 .book{ display:flex; gap:14px; align-items:stretch }
 .cover{ flex:none; width:78px; height:104px; border-radius:8px; padding:8px 7px; font-size:.78rem; font-weight:700; line-height:1.25; color:#24324A; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,.14) }
 .cover span{ display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere }
@@ -227,7 +223,7 @@ td.num{ font-variant-numeric:tabular-nums }
 .cd.fut{ color:var(--muted); font-weight:500 }
 .cd.part{ background:var(--accent-soft); color:var(--accent-text) }
 .cd.today{ background:var(--today) }
-.cd.done{ background:var(--grad); color:#fff }
+.cd.done{ background:var(--grad); color:var(--btn-ink) }
 .cd.istoday{ border-color:var(--muted) }
 .cd.sel{ border-color:var(--accent) }
 /* ---- 電腦版(螢幕寬 900px 以上)：左側選單、橫向排版。手機維持單欄 ---- */
@@ -273,10 +269,112 @@ td.num{ font-variant-numeric:tabular-nums }
   .caldetail{ left:calc(232px + 36px); right:36px }
 }
 @media (prefers-reduced-motion: reduce){ .bar > i{ transition:none } }
+/* ==== 2026-12 改版第一階段：全站基本樣式、首頁、導覽列 ==== */
+body.deco::before,body.deco::after{ display:none }
+.btn{ border-radius:var(--radius); letter-spacing:1px; font-weight:500 }
+.btn.ghost,.btn.outline{ border-radius:var(--radius) }
+.chips button,.themeseg,.themeseg button,.pill-y,.pill-s,.tag,.flag,.pos{ border-radius:var(--radius) }
+.bar{ height:2px; border-radius:0 } .bar > i{ background:var(--accent) }
+.word,.bignum,.me-name,.pgtitle{ font-family:var(--serif); font-weight:400 }
+
+/* 頁首商標（手機首頁上方、電腦版導覽列左側共用） */
+.brand{ display:flex; align-items:center; font:inherit; color:var(--fg); background:none; border:0; padding:0; min-height:44px; cursor:pointer }
+.brand strong{ font:400 30px var(--serif); letter-spacing:-1px }
+.brand span{ font:14px serif; letter-spacing:4px; border-left:1px solid var(--line2); margin-left:18px; padding-left:20px }
+.hm-mast{ position:relative; z-index:1; display:flex; align-items:center; height:64px; margin:-20px 0 0 }
+.hm-mast .brand strong{ font-size:24px }
+.hm-mast .brand span{ display:none }
+
+/* 首頁 */
+.hm{ position:relative; z-index:1; margin:0 auto; max-width:1350px }
+.hm-fig{ position:relative; margin:0; overflow:hidden; height:clamp(370px,55svh,570px);
+  background:#E4DED0 var(--cover-img,none) center/cover no-repeat }
+.hm-cover{ position:absolute; left:7%; right:7%; top:10%; color:var(--cover-ink) }
+.hm-kicker{ font:500 10px var(--ui); letter-spacing:2px }
+.hm-cover h1{ font:400 13.5vw/1 var(--serif); letter-spacing:-.05em; margin:12px 0 }
+.hm-cover h2{ font:400 16px/1.5 serif; letter-spacing:2px; margin:0; overflow-wrap:anywhere }
+.hm-sub{ font:12px var(--ui); letter-spacing:1px; margin-top:8px; color:#3D4743 }
+.hm-start{ position:absolute; left:7%; bottom:7%; display:inline-flex; align-items:center; min-height:48px; padding:0 16px; border:1px solid var(--ivory);
+  background:var(--ivory); color:#252821; font:14px var(--ui); letter-spacing:3px; cursor:pointer; border-radius:0; transition:background .2s }
+.hm-start:hover{ background:#FFFFFF; color:#252821 }
+.hm-start b{ font-weight:400; margin-left:12px; font-size:20px }
+.hm-start.ghost{ background:transparent; color:var(--ivory) }
+.hm-start.ghost:hover{ background:rgba(250,248,242,.15); color:var(--ivory) }
+.hm-prog{ position:absolute; right:6%; bottom:9%; text-align:right; color:var(--ivory); font:italic 18px var(--serif); text-shadow:0 1px 3px rgba(0,0,0,.35) }
+.hm-prog small{ display:block; font:11px var(--ui); font-style:normal; letter-spacing:2px; margin-top:4px; color:var(--ivory) }
+.hm-head{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; padding:22px 0 14px; border-bottom:1px solid var(--line2) }
+.hm-head h2{ font:400 18px serif; letter-spacing:3px }
+.hm-head small,.hm-nums small{ font:10px var(--ui); letter-spacing:2px; color:var(--accent-text) }
+.hm-nums{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:22px 0 18px }
+.hm-nums div{ padding-left:12%; border-left:1px solid var(--line) }
+.hm-nums div:first-child{ padding-left:0; border:0 }
+.hm-nums small{ display:block; margin-bottom:6px }
+.hm-nums b{ display:block; font:400 36px/1 var(--serif); letter-spacing:-1px; font-variant-numeric:tabular-nums }
+.hm-status{ border-top:1px solid var(--line); color:var(--muted); font:16px/1.65 Georgia,'Noto Serif TC',serif }
+.hm-status p{ padding:12px 0 0 }
+.hm-status p:last-child{ padding-bottom:12px }
+.hm-status:empty{ display:none }
+.hm-status .warn{ color:var(--accent-text) }
+.hm-links{ display:grid; grid-template-columns:minmax(0,1fr); border-top:1px solid var(--line2); margin-top:8px }
+.hm-links button{ display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:52px; padding:12px 0; border:0; border-bottom:1px solid var(--line);
+  background:none; color:var(--fg); font:inherit; text-align:left; cursor:pointer }
+.hm-links button::after{ content:"↗"; font:14px Arial,sans-serif; color:var(--accent-text); flex:none }
+.hm-links button:hover .hm-lt{ color:var(--accent-hover) }
+.hm-lt{ display:block; font-size:15px; letter-spacing:2px }
+.hm-ln{ display:block; font-size:12px; color:var(--muted); letter-spacing:.5px; margin-top:2px }
+.hm-opt{ font-size:11px; color:var(--accent-text); margin-left:6px; letter-spacing:1px }
+.hm-daily{ display:flex; justify-content:space-between; align-items:center; gap:16px; padding:18px 0; border-bottom:1px solid var(--line) }
+.hm-daily .stepper{ gap:0; border:1px solid var(--line2) }
+.hm-daily .stepper button{ width:44px; height:44px; border:0; border-radius:0; background:none; color:var(--fg); font-size:18px }
+.hm-daily .stepper b{ font:400 22px var(--serif); min-width:44px }
+
+/* 導覽列：手機在底部，電腦在頂端 */
+.tabbar{ background:var(--bg); border-top:1px solid var(--line2) }
+.tabbar .brand{ display:none; flex:none; flex-direction:row; justify-content:flex-start; gap:0; min-height:44px; padding:0; border-radius:0; background:none; color:var(--fg); font-size:inherit; letter-spacing:0 }
+.tabbar .brand:hover{ background:none }
+.tabbar button{ font-size:11px; letter-spacing:3px; min-height:64px; gap:3px }
+.tabbar button[aria-current=page]{ color:var(--fg); font-weight:400 }
+.tabbar button[aria-current=page] span{ border-bottom:1px solid var(--fg) }
+body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
+
+@media (min-width:761px){
+  .hm-fig{ height:clamp(400px,58svh,720px) }
+  .hm-cover{ top:13% }
+  .hm-kicker{ font-size:11px; letter-spacing:3px }
+  .hm-cover h1{ font-size:clamp(72px,8vw,134px); margin:15px 0 }
+  .hm-start{ bottom:10%; height:56px; padding:0 28px }
+  .hm-start b{ margin-left:28px }
+  .hm-prog{ right:4%; bottom:8%; font-size:25px }
+  .hm-links{ grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); column-gap:40px }
+  .hm-nums b{ font-size:44px }
+  .hm-head h2{ font-size:21px }
+}
+@media (min-width:900px) and (hover:hover){
+  body.hasnav{ padding-left:36px; padding-right:36px; padding-top:calc(76px + 28px) }
+  body.hastab{ padding-bottom:48px }
+  .hm-mast{ display:none }
+  .tabbar,.tabbar.desk-only{ flex-direction:row; align-items:center; justify-content:space-between; top:0; bottom:auto; right:0; left:0; width:auto; height:76px;
+    padding:0 5vw; border-top:0; border-right:0; border-bottom:1px solid var(--line); gap:24px }
+  .tabbar::before{ content:none }
+  .tabbar .brand{ display:flex }
+  .tabbar .in{ flex-direction:row; gap:28px }
+  .tabbar .in button{ flex-direction:row; min-height:40px; padding:0; border-radius:0; font-size:14px; gap:8px; color:var(--muted); border-bottom:1px solid transparent }
+  .tabbar .in button svg{ width:18px; height:18px }
+  .tabbar .in button:hover{ background:none; color:var(--fg) }
+  .tabbar .in button[aria-current=page]{ background:none; color:var(--fg); border-bottom-color:var(--fg) }
+  .tabbar .in button[aria-current=page] span{ border-bottom:0 }
+  .caldetail{ left:36px; right:36px }
+}
+
+/* 預覽版提示列（只在測試網址出現） */
+.pvbar{ position:relative; z-index:30; margin:-20px -16px 16px; padding:8px 16px; background:#EFE9DC; color:#745933; border-bottom:1px dashed #B9B4A8; font:12px var(--ui); letter-spacing:1px; text-align:center }
+@media (min-width:900px) and (hover:hover){ body.hasnav .pvbar{ margin:-28px -36px 20px } }
+@media (prefers-reduced-motion: reduce){ .hm-start{ transition:none } }
 </style>
 
 <div id="app"></div>
 
+<script src="assets/cover-art.js"></script>
 <script id="appjs">
 (function(){
 'use strict';
@@ -303,11 +401,16 @@ const KEY='vocab-review-v1', TKEY='vocab-review-teacher-v1', DKEY='vocab-data-v1
 /* 雲端模式：部署 Google Apps Script 後，把網址貼在這裡。留空 = 單機模式(資料內嵌在網頁裡) */
 const API_URL='https://script.google.com/macros/s/AKfycbzS6-JlHp5xnFiTc061rrOyOqUs5e9mW4zCBlScfC9udqTXOhw24NPKOeOE_VJ4tgus/exec';
 const cloud=!!API_URL;
+/* 預覽版：只在測試網址（raw.githack.com、本機）生效，正式網址不受影響。
+   預覽時資料另外存一份（鍵名前面加 pv:），雲端只讀不寫，避免測試動到學生的真實紀錄。 */
+const PREVIEW=/(^|\.)githack\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const SPFX=PREVIEW?'pv:':'';
+const CLOUD_WRITES=['putProfile','report','answers','saveData','setStudent','delStudent'];
 
 /* ---------- 儲存 (localStorage 失敗時退回記憶體) ---------- */
 const mem={};
-function load(k){ try{ const s=localStorage.getItem(k); if(s) return JSON.parse(s) }catch(e){} return mem[k]||null }
-function save(k,v){ mem[k]=v; try{ localStorage.setItem(k,JSON.stringify(v)) }catch(e){} }
+function load(k){ k=SPFX+k; try{ const s=localStorage.getItem(k); if(s) return JSON.parse(s) }catch(e){} return mem[k]||null }
+function save(k,v){ k=SPFX+k; mem[k]=v; try{ localStorage.setItem(k,JSON.stringify(v)) }catch(e){} }
 
 /* ---------- 夜間模式：auto 跟著系統，light / dark 手動指定；每個裝置各自記住 ---------- */
 const THKEY='vocab-theme-v1';
@@ -451,7 +554,7 @@ function saveP(){ P.ts=Date.now(); save(PKEY,P); schedulePush() }
 let pushT=null, LASTO=null, booting=false;
 function netFetch(url,opt,ms){ const c=new AbortController(), tm=setTimeout(()=>c.abort(),ms||10000); return fetch(url,Object.assign({signal:c.signal},opt||{})).then(r=>r.json()).finally(()=>clearTimeout(tm)) }
 const jget=(q,ms)=>netFetch(API_URL+'?'+q,null,ms);
-const jpost=(b,ms)=>netFetch(API_URL,{method:'POST',body:JSON.stringify(b)},ms);
+const jpost=(b,ms)=>(PREVIEW&&CLOUD_WRITES.includes(b.action))?Promise.resolve({ok:false,error:'預覽版不會寫入雲端'}):netFetch(API_URL,{method:'POST',body:JSON.stringify(b)},ms);
 /* 單字資料有幾千筆，讀取和儲存都要比一般請求久，不能只等 10 秒 */
 const SLOW_LOAD=90000, SLOW_SAVE=240000;
 const netErr=e=>e&&e.name==='AbortError'?'雲端回應太久，超過等待時間（單字資料很多）。':(e instanceof SyntaxError?'雲端回傳的不是資料，可能是 Apps Script 出錯或部署網址／權限有問題。':'連不上雲端（網路或網址有問題）。');
@@ -763,8 +866,8 @@ function viewSetup(){
 const SVGW=(p,s)=>`<svg viewBox="0 0 24 24" width="${s||28}" height="${s||28}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC={
   back:SVGW('<path d="M15 5l-7 7 7 7"/>',22),
-  home:'<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M12 3.2 2.6 11.6h2.6V20a1 1 0 0 0 1 1h4v-6h3.6v6h4a1 1 0 0 0 1-1v-8.4h2.6z"/></svg>',
-  me:'<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.3"/><path d="M3.8 20.6c0-4.2 3.7-6.6 8.2-6.6s8.2 2.4 8.2 6.6z"/></svg>',
+  home:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4Z"/></svg>',
+  me:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 5-7 8-7s7 2 8 7"/></svg>',
   avatar:'<svg class="avatar" viewBox="0 0 84 84" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><circle cx="42" cy="28" r="14"/><path d="M14 74c2-16 14-24 28-24s26 8 28 24"/></svg>',
   book:SVGW('<path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>'),
   list:SVGW('<path d="M9 6.5h10M9 12h10M9 17.5h10"/><circle cx="5" cy="6.5" r=".9"/><circle cx="5" cy="12" r=".9"/><circle cx="5" cy="17.5" r=".9"/>'),
@@ -774,7 +877,7 @@ const IC={
 const backBtn=(a)=>`<div class="topbar"><button class="back" data-a="${a||'back'}" aria-label="返回">${IC.back}</button></div>`;
 function tabbar(cur,deskOnly){
   const b=(a,ic,txt)=>`<button data-a="${a}" ${cur===a?'aria-current="page"':''}>${ic}<span>${txt}</span></button>`;
-  return `<nav class="tabbar${deskOnly?' desk-only':''}" aria-label="主選單"><div class="in">${b('home',IC.home,'首頁')}${b('me',IC.me,'我的')}</div></nav>`;
+  return `<nav class="tabbar${deskOnly?' desk-only':''}" aria-label="主選單"><button class="brand" data-a="home" aria-label="每日單字，回首頁"><strong>The Daily Word</strong><span>每日單字</span></button><div class="in">${b('home',IC.home,'首頁')}${b('me',IC.me,'我的')}</div></nav>`;
 }
 const COVERS=['linear-gradient(150deg,#FFD9D2,#FFB9A8)','linear-gradient(150deg,#D8DEFF,#B6BEFA)','linear-gradient(150deg,#CFE6FF,#A9D0FA)','linear-gradient(150deg,#D4F2E2,#A9E3C6)','linear-gradient(150deg,#FFE9B8,#FFD27A)'];
 const coverOf=id=>COVERS[[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%COVERS.length];
@@ -795,52 +898,71 @@ function viewHome(){
   /* 功課有好幾本時，標題只放正在背的那本（第一本還有未學字的），另外一行寫共幾本 */
   const cur=hs.find(x=>x.items.some(d=>!P.cards[d.id]))||hs[0];
   const title=free?fs.name:!hs.length?'選一本單字本':cur.name, multi=!free&&hs.length>1;
-  const card=`<div class="bcard">
-    <button class="bc-main" data-a="books" aria-label="換一本單字本，看各本進度">
-      <span class="stack" style="gap:4px"><span class="bc-title">${esc(title)} ⇄</span>${multi?`<span class="bc-sub">功課共 ${hs.length} 本，目前背到第 ${hs.indexOf(cur)+1} 本</span>`:''}</span>
-      <span class="stack" style="gap:8px"><span class="bc-meta">${items.length?`<span>已學 ${pct}%</span><span>${multi?hs.length+' 本合計 ':''}${learned}/${items.length} 字</span>`:'<span>老師還沒有出功課，點這裡挑一本來練習</span>'}</span>
-        <span class="bar bc-bar" aria-hidden="true"><i style="width:${pct}%"></i></span></span>
-    </button>
-    ${items.length?(free?`<button class="bc-tag" data-a="open-set" data-id="${fs.id}">單字表</button>`:'<button class="bc-tag" data-a="browse">單字表</button>'):''}
-  </div>`;
-  let status='', action='';
+  /* 按鈕與觸發條件和舊版完全相同，只改外觀和文字 */
+  let status='', action='', state='';
+  const tomo=tomorrow?`明天有 ${tomorrow} 個字要複習。`:'';
+  const qnote=q=>q&&q.cut&&remain?`<p>最近幾天複習答對率 ${Math.round(q.acc*100)}%，今天新字先從 ${q.full} 個減為 ${q.newPer} 個，把之前的字記熟再往前。</p>`:'';
   if(!items.length){
-    status='<p class="status">今天沒有一定要背的字。</p>';
-    action='<button class="btn go" data-a="books">選一本單字本</button>';
+    state='還沒選單字本';
+    status='<p>今天沒有一定要背的字。老師還沒有出功課，可以自己挑一本來練習。</p>';
+    action='<button class="hm-start" data-a="books">選一本單字本<b aria-hidden="true">→</b></button>';
   }else if(free){
     const ul=ulogOf(fs.id,t);
     if(remain){
-      status='<p class="note" style="text-align:center">自己選的單字本，練完一輪就算今天打卡。</p>'+`${pl.q&&pl.q.cut&&remain?`<p class="note" style="text-align:center">最近幾天複習答對率 ${Math.round(pl.q.acc*100)}%，今天新字先從 ${pl.q.full} 個減為 ${pl.q.newPer} 個，把之前的字記熟再往前。</p>`:''}`;
-      action=`<button class="btn go" data-a="start-set" data-id="${fs.id}">${ul.nw+ul.rv?'繼續複習':'開始複習'}</button>`;
+      state=ul.nw+ul.rv?'學習中':'今天還沒開始';
+      status='<p>自己選的單字本，練完一輪就算今天打卡。</p>'+qnote(pl.q);
+      action=`<button class="hm-start" data-a="start-set" data-id="${fs.id}">${ul.nw+ul.rv?'繼續學習':'開始學習'}<b aria-hidden="true">→</b></button>`;
     }else{
-      status='<p class="status">這本今天練完了 🎉'+(tomorrow?`　明天有 ${tomorrow} 個字要複習`:'')+'</p>';
-      action=learned?`<button class="btn go ghost" data-a="practice-set" data-id="${fs.id}">加強練習（不影響排程）</button>`:'';
+      state='今天完成';
+      status=`<p>這本今天練完了。${tomo}</p>`;
+      action=learned?`<button class="hm-start ghost" data-a="practice-set" data-id="${fs.id}">加強練習（不影響排程）<b aria-hidden="true">→</b></button>`:'';
     }
   }else if(done){
-    status='<p class="status">今天的單字背完了 🎉'+(tomorrow?`　明天有 ${tomorrow} 個字要複習`:'')+'</p>';
-    action=learned?'<button class="btn go ghost" data-a="practice">加強練習（不影響排程）</button>':'';
+    state='今天完成';
+    status=`<p>今天的單字背完了。${tomo}</p>`;
+    action=learned?'<button class="hm-start ghost" data-a="practice">加強練習（不影響排程）<b aria-hidden="true">→</b></button>':'';
   }else if(restToday){
-    status='<p class="status">今天是休息日，不用背單字。</p>';
-    action=remain?`<button class="btn go ghost" data-a="start">還是想練習</button>`:'';
+    state='休息日';
+    status='<p>今天是休息日，不用背單字。</p>';
+    action=remain?'<button class="hm-start ghost" data-a="start">休息日學習<b aria-hidden="true">→</b></button>':'';
   }else{
-    status=(pl.backlog?`<p class="note" style="text-align:center">還有 ${pl.backlog} 個字待複習，會分到接下來幾天，不用一次補完。</p>`:'')+`${pl.q&&pl.q.cut&&remain?`<p class="note" style="text-align:center">最近幾天複習答對率 ${Math.round(pl.q.acc*100)}%，今天新字先從 ${pl.q.full} 個減為 ${pl.q.newPer} 個，把之前的字記熟再往前。</p>`:''}`;
-    action=`<button class="btn go" data-a="start">${lg.nw+lg.rv?'繼續複習':'開始複習'}</button>`;
+    state=lg.nw+lg.rv?'學習中':'今天還沒開始';
+    status=(pl.backlog?`<p>還有 ${pl.backlog} 個字待複習，會分到接下來幾天，不用一次補完。</p>`:'')+qnote(pl.q);
+    action=`<button class="hm-start" data-a="start">${lg.nw+lg.rv?'繼續學習':'開始學習'}<b aria-hidden="true">→</b></button>`;
   }
-  const canType=items.some(x=>P.cards[x.id]);
-  const typeBtn=canType?`<button class="btn go ghost" data-a="typing-setup" data-id="${free?fs.id:''}">✍️ 打字練習（選用）</button><p class="note" style="text-align:center">自己打字拼單字，可選範圍和數量。不影響每日進度。</p>`:'';
   const sdToday=!!(P.log[t]&&P.log[t].sd);
-  if(!free&&H.length&&!done&&sdToday) status=`<p class="note warn" style="text-align:center">今天自選單字已打卡 ✓，但老師指派的功課還沒完成喔。</p>`+status;
+  if(!free&&H.length&&!done&&sdToday) status='<p class="warn">今天自選單字已打卡，但老師指派的功課還沒完成。</p>'+status;
+  const canType=items.some(x=>P.cards[x.id]);
+  const link=(attrs,txt,note)=>`<button ${attrs}><span><span class="hm-lt">${txt}</span>${note?`<span class="hm-ln">${note}</span>`:''}</span></button>`;
+  const links=[
+    items.length?link('data-a="flip-today"','翻單字卡'):'',
+    canType?link(`data-a="typing-setup" data-id="${free?fs.id:''}"`,'打字練習<span class="hm-opt">選用</span>','自己打字拼單字，可選範圍和數量。不影響每日進度。'):'',
+    items.length?(free?link(`data-a="open-set" data-id="${fs.id}"`,'單字表'):link('data-a="browse"','單字表')):'',
+    link('data-a="books" aria-label="換一本單字本，看各本進度"','換單字本'),
+    link('data-a="cal"','打卡日曆')
+  ].join('');
   const q=quota();
-  const daily=`<div class="dailybox"><div class="row between"><span><b>每天新字</b><br><span class="note">複習最多 ${q.revCap} 個，會自動跟著調整</span></span>
-    <span class="stepper"><button type="button" data-a="daily" data-d="-1" aria-label="每天少背一個" ${q.newPer<=1?'disabled':''}>−</button><b aria-live="polite">${q.newPer}</b><button type="button" data-a="daily" data-d="1" aria-label="每天多背一個" ${q.newPer>=30?'disabled':''}>＋</button></span></div></div>`;
-  return `<div class="wrap fluid"><div class="g2 home">
-    <div class="col"><div class="hero"><p class="hello">${esc(P.nick)} 在每日單字學習</p>
-      <div class="streakrow"><div class="bignum">${sc}<small>天</small></div><button class="pill-y" data-a="cal">打卡日曆 ›</button></div></div>
-    ${card}</div>
-    <div class="col task"><div class="sectitle">今日任務</div>
-    <div class="nums"><div><b>${pl.nw.length}</b><span>新字</span></div><div><b>${pl.rev.length}</b><span>複習</span></div><div><b>${counts.new}</b><span>未學</span></div></div>
-    ${status}${items.length?'<button class="btn go" data-a="flip-today">翻單字卡</button>':''}${action}${typeBtn}${daily}</div>
-  </div></div>${tabbar('home')}`;
+  const daily=`<div class="hm-daily"><span><span class="hm-lt">每天新字</span><span class="hm-ln">複習最多 ${q.revCap} 個，會自動跟著調整</span></span>
+    <span class="stepper"><button type="button" data-a="daily" data-d="-1" aria-label="每天少背一個" ${q.newPer<=1?'disabled':''}>−</button><b aria-live="polite">${q.newPer}</b><button type="button" data-a="daily" data-d="1" aria-label="每天多背一個" ${q.newPer>=30?'disabled':''}>＋</button></span></div>`;
+  const d=new Date(dnum(t)*86400000);
+  const prog=items.length?`<figcaption class="hm-prog">${learned} / ${items.length}<small>${multi?hs.length+' 本合計　':''}已學 ${pct}%</small></figcaption>`:'';
+  return `<header class="hm-mast"><button class="brand" data-a="home" aria-label="每日單字，回首頁"><strong>The Daily Word</strong><span>每日單字</span></button></header>
+  <section class="hm">
+    <figure class="hm-fig">
+      <div class="hm-cover">
+        <div class="hm-kicker">${sc?`連續打卡 ${sc} 天`:'還沒開始打卡'}　/　${state}</div>
+        <h1>Daily Practice</h1>
+        <h2>${esc(title)}</h2>
+        ${multi?`<div class="hm-sub">功課共 ${hs.length} 本，目前背到第 ${hs.indexOf(cur)+1} 本</div>`:''}
+      </div>
+      ${action}${prog}
+    </figure>
+    <div class="hm-head"><h2>今日任務</h2><small>${esc(P.nick)}　/　${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日　週${WD[d.getUTCDay()]}</small></div>
+    ${items.length?`<div class="hm-nums"><div><small>新字</small><b>${pl.nw.length}</b></div><div><small>複習</small><b>${pl.rev.length}</b></div><div><small>未學</small><b>${counts.new}</b></div></div>`:''}
+    <div class="hm-status" role="status">${status}</div>
+    <div class="hm-links">${links}</div>
+    ${daily}
+  </section>${tabbar('home')}`;
 }
 
 /* ---------- 畫面：選單字本 ---------- */
@@ -1132,7 +1254,6 @@ function buildDoc(){
   const data=JSON.stringify(OFF).replace(/</g,'\\u003c');
   return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+RESET_CSS+'</style></head><body>\n'
     +'<title>每日單字</title>\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="claude:viewport-fit-sides" content="cover">\n'
-    +'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">\n'
     +'<style id="appcss">'+css+'</style>\n<div id="app"></div>\n'
     +'<script type="application/json" id="offdata">'+data+'</'+'script>\n<script id="appjs">'+js+'</'+'script>\n</body></html>';
 }
@@ -1422,6 +1543,7 @@ function render(){
   else html=viewHome();
   if(['books','cal','browse','report','set','flip','typesetup'].includes(v)&&!html.includes('class="tabbar')) html+=tabbar(v==='report'?'me':'home',true);
   app.innerHTML=html;
+  if(v==='home'&&window.DWCover) window.DWCover.apply(app.querySelector('.hm-fig'));
   const f=app.querySelector('#ans'); if(f) f.focus();
   const nb=app.querySelector('#nextbtn'); if(nb) nb.focus({preventScroll:false});
   /* 還停留在同一頁時(例如產生連結、切換公開、刪除)，保留捲動位置；換頁或練習換題才回到頁首 */
@@ -1663,6 +1785,7 @@ document.addEventListener('keydown',e=>{
 function newProfile(nick,level,rest){ return {nick,level,cards:{},log:{},streak:{count:0,last:null},rest:{days:rest||[0,6],next:null},sets:[],ulog:{},seq:0} }
 window.addEventListener('hashchange',()=>{ loadOff(); loadProfile(); S=null; view='home'; uiFlag={}; boot() });
 loadOff();
+if(PREVIEW){ const pv=document.createElement('div'); pv.className='pvbar'; pv.textContent='預覽版：練習紀錄只存在這個測試網址，不會寫入雲端'; app.parentNode.insertBefore(pv,app) }
 boot();
 })();
 </script>
