@@ -370,6 +370,93 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 .pvbar{ position:relative; z-index:30; margin:-20px -16px 16px; padding:8px 16px; background:#EFE9DC; color:#745933; border-bottom:1px dashed #B9B4A8; font:12px var(--ui); letter-spacing:1px; text-align:center }
 @media (min-width:900px) and (hover:hover){ body.hasnav .pvbar{ margin:-28px -36px 20px } }
 @media (prefers-reduced-motion: reduce){ .hm-start{ transition:none } }
+
+/* Daily Word · interior typography and reading modes */
+:root{--radius:3px;--card-r:3px;--grad:#203f39;--ink-rule:var(--accent);--pad:clamp(16px,3vw,26px)}
+:root[data-level=kid]{--accent:#28695f;--accent-text:#215c55;--accent-soft:#dfede5;--bg:#fcf9ef;--grad:#215c55;--radius:12px;--card-r:16px;--ink-rule:var(--accent)}
+:root[data-theme=dark]{--bg:#141f21;--surface:#1d2c2e;--fg:#f4efe2;--muted:#bac9c6;--line:#394d4e;--line2:#546766;--accent:#edc18c;--accent-text:#efc995;--accent-soft:#41382f;--accent-hover:#ffdbad;--grad:#c1ded0;--btn-ink:#122421;--accent-ink:#201e19;--today:#354d4c;--cardbd:var(--line)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141f21;--surface:#1d2c2e;--fg:#f4efe2;--muted:#bac9c6;--line:#394d4e;--line2:#546766;--accent:#edc18c;--accent-text:#efc995;--accent-soft:#41382f;--accent-hover:#ffdbad;--grad:#c1ded0;--btn-ink:#122421;--accent-ink:#201e19;--today:#354d4c;--cardbd:var(--line)}
+}
+#app .title,#app .pgtitle,.bk-name,.hm-head h2,.mon,.wrap h2{font-family:var(--serif);font-weight:500;letter-spacing:.035em}
+#app .pgtitle{font-size:1.72rem}
+#app .wrap:not(.fluid):not(.wide){max-width:660px}
+.wrap .topbar,.wrap .toprow{padding-bottom:14px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.wrap .lead,.wrap .note{line-height:1.65}
+.wrap .card{box-shadow:none}
+.wrap .btn,.wrap .choice span,.wrap .opt,.wrap input[type=text],.wrap select{border-radius:var(--radius)}
+.wrap input[type=text],.wrap input[type=password],.wrap textarea{background:var(--bg);color:var(--fg);border-color:var(--line2)}
+.wrap :focus-visible,.hm :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap .btn,.hm-links button,.opt,.item>button{transition:background-color .16s,border-color .16s}
+.wrap .btn.small,.chips button,.themeseg button{min-height:38px}
+.wrap .themeseg{border-radius:var(--radius);background:var(--accent-soft)}
+.wrap .themeseg button[aria-pressed=true]{background:var(--grad);color:var(--btn-ink)}
+#app[data-page=setup] .wrap{padding-top:clamp(8px,4vh,48px)}
+#app[data-page=setup] .wrap::before{content:"The Daily Word";font:400 clamp(40px,9vw,72px)/1.1 var(--serif);letter-spacing:-.045em}
+#app[data-page=setup] form,#app[data-page=typesetup] .card{border-top:3px solid var(--grad);gap:18px}
+.wrap legend,.wrap label[for=nick]{letter-spacing:.08em;font-weight:600}
+.wrap .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%}
+.wrap .days span,.wrap .days button{width:100%;min-width:0;padding:0;border-radius:var(--radius)}
+.wrap fieldset{min-inline-size:0}
+.hm-links{counter-reset:link}
+.hm-links button{counter-increment:link;min-height:66px}
+.hm-links button::before{content:counter(link,decimal-leading-zero);font:1.1rem var(--serif);color:var(--accent-text)}
+.hm-links button>span{flex:1;text-align:left}
+.hm-links .hm-lt{font:500 1.06rem var(--serif);letter-spacing:.06em}
+.hm-nums b{font-size:clamp(36px,5vw,58px)}
+.hm-head{border-top:1px solid var(--line2);padding-top:20px;flex-wrap:wrap;gap:6px}
+.hm-head small{overflow-wrap:anywhere}
+.wrap .word{font:400 clamp(2.5rem,7vw,4rem)/1.08 var(--serif);letter-spacing:-.025em;min-width:0;max-width:100%}
+.wrap .kk{font-size:1rem;color:var(--muted);line-height:1.5}
+.wrap .zh{font:500 1.35rem/1.55 var(--serif)}
+.wrap .ex{padding:6px 0 6px 16px;border-left:2px solid var(--ink-rule);gap:6px;overflow-wrap:anywhere}
+.wrap .ex .en{font:400 1.35rem/1.45 var(--serif)}
+.wrap .idx{border-top:2px solid var(--ink-rule)}
+.wrap .flipcard{min-height:clamp(280px,48svh,520px);padding:clamp(18px,4vw,40px);gap:22px;background:linear-gradient(var(--line),var(--line)) center 16px/42px 1px no-repeat,var(--surface);overflow-wrap:anywhere}
+.wrap .flipcard .word{font-size:clamp(2.9rem,10vw,5.4rem)}
+.wrap .flipcard .ex{width:min(100%,420px)}
+.wrap #ans{font:400 1.55rem/1.3 var(--ui);padding:.45em;border:0;border-bottom:2px solid var(--accent);width:100%;min-width:0}
+.wrap .opts{counter-reset:option;gap:10px}
+.wrap .opt{counter-increment:option;min-height:60px;overflow-wrap:anywhere}
+.wrap .opt::before{content:counter(option,upper-alpha);font:1.15rem var(--serif);margin-right:12px;color:inherit}
+.wrap .stat b,.wrap .kpis b{font:400 2.2rem/1.2 var(--serif);font-variant-numeric:tabular-nums}
+#app[data-page=done] .grid3{border-block:1px solid var(--line);padding-block:20px}
+#app[data-page=done] .title{font-size:2rem}
+.wrap .book{padding-block:18px;border-block-start:1px solid var(--line)}
+.wrap .cover{border-radius:1px 4px 4px 1px;box-shadow:inset 5px 0 #0002,inset 6px 0 #fff5;position:relative;padding:12px 8px 10px 14px;font-family:var(--serif);background:#254c45!important;color:#fff5db}
+.wrap .book:nth-of-type(3n+2) .cover{background:#83472e!important}
+.wrap .book:nth-of-type(3n+3) .cover{background:#38546c!important}
+.wrap .cover::after{content:"";position:absolute;bottom:9px;left:14px;right:8px;height:3px;border-block:1px solid #efd9a5}
+.wrap .cover span{-webkit-line-clamp:4}
+.wrap .bk-name{font-size:1.28rem}
+.wrap .bar{height:4px;background:var(--line)}
+#app[data-page=browse] .item{border:0;border-bottom:1px solid var(--line2);background:transparent}
+.item>button>span:first-child{min-width:0;overflow-wrap:anywhere}
+.item>button>span>b:first-child{font:400 1.7rem/1.25 var(--serif)}
+.item>button>span>.note{display:block;margin-top:4px}
+.item>button[aria-expanded=true],.item .detail{background:var(--surface)}
+.wrap .me-hero{padding:24px 12px;border-block:1px solid var(--line2);gap:10px}
+.wrap .avatar{width:62px;height:62px;color:var(--accent-text)}
+.wrap .me-name{overflow-wrap:anywhere;max-width:100%;font-size:2rem}
+#app .sc .tile{background:transparent;color:var(--accent-text);border:1px solid var(--line2);border-radius:50%;width:46px;height:46px}
+.wrap .mrow{flex-wrap:wrap;row-gap:10px;padding-block:18px}
+.wrap .mon{font-size:1.6rem;color:var(--fg)}
+.wrap .wk{color:var(--muted);padding-block:8px}
+.wrap .cal{font-variant-numeric:tabular-nums;row-gap:8px}
+.wrap .cd{border-radius:var(--radius);font-weight:500}
+.wrap .cd.done i{color:var(--btn-ink)}
+.wrap .cd.sel{outline:2px solid var(--accent);outline-offset:1px}
+.wrap .cd.today,.wrap .cd.istoday{font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.wrap .caldetail{border-left:3px solid var(--accent)}
+.wrap table{font-variant-numeric:tabular-nums}
+.wrap th{background:var(--accent-soft);color:var(--accent-text)}
+:root[data-level=kid] .wrap :is(.btn,.opt,.chips button,.choice span){min-height:50px;letter-spacing:0}
+:root[data-level=kid] .wrap .word{font-family:var(--ui);font-weight:600;font-size:clamp(2.25rem,8vw,3.5rem)}
+:root[data-level=kid] .wrap .ex .en{font:500 1.14rem/1.6 var(--ui)}
+:root[data-level=kid] .wrap .note{font-size:.89rem}
+:root[data-level=kid] .hm-lt{font:600 1rem var(--ui)}
+@media(hover:hover){.hm-links button:hover,.item>button:hover,.wrap .btn.ghost:hover{background:var(--accent-soft)}}
+@media(max-width:480px){.wrap .mrow{padding:14px 12px}.wrap .themeseg button{padding-inline:8px}.wrap .btn{padding-inline:12px}.wrap .btn.small{padding-inline:9px}.wrap .sc{gap:3px}.wrap .opts{grid-template-columns:minmax(0,1fr)}.wrap .grid3{gap:6px}.wrap .stat b{font-size:1.55rem;overflow-wrap:anywhere}.hm-links button{gap:8px}}
+@media(prefers-reduced-motion:reduce){#app *{transition:none!important;animation:none!important}}
 </style>
 <link rel="stylesheet" href="assets/seasons.css">
 
@@ -1543,6 +1630,7 @@ function render(){
   else if(v==='report') html=viewReport();
   else html=viewHome();
   if(['books','cal','browse','report','set','flip','typesetup'].includes(v)&&!html.includes('class="tabbar')) html+=tabbar(v==='report'?'me':'home',true);
+  app.dataset.page=v;
   app.innerHTML=html;
   if(v==='home'&&window.DWCover) window.DWCover.apply(app.querySelector('.hm-fig'));
   const f=app.querySelector('#ans'); if(f) f.focus();
