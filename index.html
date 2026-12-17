@@ -457,6 +457,65 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 @media(hover:hover){.hm-links button:hover,.item>button:hover,.wrap .btn.ghost:hover{background:var(--accent-soft)}}
 @media(max-width:480px){.wrap .mrow{padding:14px 12px}.wrap .themeseg button{padding-inline:8px}.wrap .btn{padding-inline:12px}.wrap .btn.small{padding-inline:9px}.wrap .sc{gap:3px}.wrap .opts{grid-template-columns:minmax(0,1fr)}.wrap .grid3{gap:6px}.wrap .stat b{font-size:1.55rem;overflow-wrap:anywhere}.hm-links button{gap:8px}}
 @media(prefers-reduced-motion:reduce){#app *{transition:none!important;animation:none!important}}
+
+/* Family & classroom editions */
+#app:is([data-page=parent],[data-page=teacher]) .wrap{--radius:3px;--card-r:3px;--bw:1px;gap:20px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#app[data-page=teacher] .wrap.wide{max-width:1440px}
+#app[data-page=parent] .wrap.fluid{max-width:1140px}
+.edition{display:flex;justify-content:space-between;align-items:end;gap:12px;border-bottom:2px solid var(--fg);padding-top:12px;color:var(--fg)}
+.edition strong{font:400 clamp(32px,4vw,54px)/1 var(--serif);letter-spacing:-.04em}
+.edition small{display:block;font:600 11px var(--ui);letter-spacing:.22em;color:var(--accent-text);margin:10px 0 14px}
+.edition svg{width:min(36%,280px);height:auto;color:var(--grad)}
+#app[data-page=parent] .hero{padding:0}
+#app[data-page=parent] .pgtitle,#app[data-page=teacher] .title{font:500 clamp(23px,2.6vw,36px)/1.4 var(--serif);min-width:0}
+#app:is([data-page=parent],[data-page=teacher]) .card{padding:clamp(14px,1.7vw,26px);border:1px solid var(--line2);border-top:2px solid var(--grad);gap:16px}
+#app:is([data-page=parent],[data-page=teacher]) h2{font-size:1.28rem;line-height:1.5}
+#app[data-page=parent] .par{gap:20px}
+#app[data-page=parent] .idx{background:var(--grad);color:var(--btn-ink);justify-content:space-between}
+.par .idx :is(.note,.nums span){color:inherit;opacity:.9}
+.par .idx .tag{background:var(--bg);color:var(--fg);padding:6px 12px}
+.par .idx p:not(.note){font:400 1.3rem/1.6 var(--serif)}
+.par .nums{border-top:1px solid color-mix(in srgb,currentColor 35%,transparent);padding-top:20px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.par .nums b{font:400 clamp(25px,3.2vw,46px)/1.15 var(--serif);margin-bottom:8px}
+.par .nums>div+div{border-left:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.family-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.family-week>div{background:var(--bg);padding:9px 0;border-bottom:2px solid var(--line2)}
+.family-week .note{font:12px/1.65 var(--ui);letter-spacing:0}
+.family-week [aria-label]{margin-top:8px;font-size:1.18rem}
+.family-week .complete{color:var(--good);background:var(--good-soft);border-color:currentColor}
+.family-week .partial{color:var(--warn);background:var(--warn-soft);border-color:currentColor}
+.family-week .missed{color:var(--bad);border-color:currentColor}
+.family-week .complete .note,.family-week .partial .note{color:inherit}
+.family-week+p+p{border-top:1px solid var(--line);padding-top:12px;color:var(--fg);font-weight:600}
+#app[data-page=parent] .wrap>.lead{padding:32px 20px;background:var(--surface);border-left:3px solid var(--accent)}
+.desk-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:18px 0;border-bottom:1px solid var(--line2);gap:6px}
+.desk-summary>div{padding-left:clamp(6px,2vw,32px);border-left:1px solid var(--line)}
+.desk-summary b{display:block;font:400 clamp(32px,4vw,52px)/1 var(--serif)}
+.desk-summary span{font-size:.85rem;color:var(--muted)}
+#app[data-page=teacher] .tmain{align-items:start}
+#app[data-page=teacher] .col{gap:20px}
+#app[data-page=teacher] .card>h2{border-bottom:1px solid var(--line);padding-bottom:12px}
+#app[data-page=teacher] .row>*{min-width:0;max-width:100%}
+#app[data-page=teacher] :is(input,select,textarea){max-width:100%;min-width:0}
+#app[data-page=teacher] textarea{padding:14px;line-height:1.65;min-height:124px;border-radius:3px}
+#app[data-page=teacher] .offscroll{border-radius:2px;max-height:42svh;background:var(--bg)}
+#app[data-page=teacher] .scroll{max-width:100%;max-height:64svh;overflow:auto;border-bottom:1px solid var(--line2)}
+#app[data-page=teacher] .scroll table{border-collapse:separate;border-spacing:0}
+#app[data-page=teacher] .scroll th{position:sticky;top:0;z-index:2;color:var(--btn-ink);background:var(--grad);font-weight:500}
+#app[data-page=teacher] .scroll :is(th,td){padding:12px 10px;line-height:1.5}
+#app[data-page=teacher] .scroll tr>:first-child{position:sticky;left:0;min-width:94px;max-width:155px;box-shadow:1px 0 var(--line)}
+#app[data-page=teacher] .scroll th:first-child{z-index:3}
+#app[data-page=teacher] .scroll td:first-child{background:var(--surface);z-index:1}
+#app[data-page=teacher] .scroll tr:hover td{background:var(--accent-soft)}
+#app[data-page=teacher] .t-r td:first-child{font:400 1.4rem var(--serif)}
+#app[data-page=teacher] .t-r td:nth-child(5){min-width:210px}
+#app[data-page=teacher] .kpis>div{background:var(--bg);border-radius:0;border-left:2px solid var(--accent);padding:14px}
+#app[data-page=teacher] .ymon{grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr));gap:24px}
+.ymon .ml{font:500 1.24rem var(--serif);border-bottom:1px solid var(--line2);padding-bottom:8px}
+.hmg .hmc{font-size:.8rem;border-radius:2px}
+.hmg .hmc.has{color:var(--fg);background-image:linear-gradient(color-mix(in srgb,var(--surface) 45%,transparent),color-mix(in srgb,var(--surface) 45%,transparent))!important}
+@media(max-width:960px){#app[data-page=teacher] :is(.g2.tmain,.g2.tset),#app[data-page=parent] .g2.par{display:flex;flex-direction:column;align-items:stretch}}
+@media(max-width:520px){.family-week{gap:2px}.family-week .note{font-size:10px}.edition strong{font-size:28px}.edition small{font-size:10px;letter-spacing:.14em}#app[data-page=teacher] .two{grid-template-columns:minmax(0,1fr)}.par .nums b{font-size:22px}.par .nums span{font-size:12px}.desk-summary span{font-size:12px}}
 </style>
 <link rel="stylesheet" href="assets/seasons.css">
 
@@ -1362,6 +1421,9 @@ async function loadParent(){
   PV={state:'loading',data:null};
   try{ const r=await jget('action=child&code='+c); PV=r&&r.rows?{state:'ok',data:r}:{state:'empty',data:null} }catch(e){ PV={state:'err',data:null} }
 }
+function edition(title){
+ return `<div class="edition"><div><strong>The Daily Word</strong><small>${title}</small></div><svg viewBox="0 0 280 82" aria-hidden="true"><circle cx="195" cy="28" r="19" fill="var(--accent)"/><path fill="currentColor" opacity=".23" d="M0 82L78 43 96 50 151 7 178 40 227 22 280 55V82Z"/><path fill="currentColor" opacity=".55" d="M28 82L99 54 133 65 181 39 230 57 280 29V82Z"/><path fill="currentColor" d="M0 82Q84 54 151 71L230 50 280 66V82Z"/><path stroke="var(--bg)" fill="none" d="M93 82Q176 70 202 62T280 71"/></svg></div>`;
+}
 function viewParent(){
   const head=t=>`<div class="wrap fluid"><div class="hero"><div class="toprow"><h1 class="pgtitle">${t}</h1>${themeSeg()}</div></div>`;
   if(PV.state==='nocloud') return head('孩子的單字進度')+'<p class="lead">這個頁面需要雲端版才能顯示進度。</p></div>';
@@ -1392,7 +1454,7 @@ function viewParent(){
       <p>${status[1]}</p>${tr&&(tr.xn||tr.xr)?`<p class="note">今天另外自己練習了非作業單字：新字 ${tr.xn||0} 個、複習 ${tr.xr||0} 次。</p>`:''}<div class="nums"><div><b>${last.st}</b><span>連續天數</span></div><div><b>${last.hn?last.kn+'/'+last.hn:'—'}</b><span>功課熟悉</span></div><div><b>${sum('tot')?Math.round(sum('ok')/sum('tot')*100)+'%':'—'}</b><span>本週答對率</span></div></div>
       ${ago>0?`<p class="note">最近一次更新是 ${ago===1?'昨天':mmdd(last.d)}。</p>`:''}</div>
     <div class="card stack"><h2>最近 7 天</h2>
-      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center">${days.map(x=>{ const m=mark(x); return `<div style="border:var(--bw) solid var(--line);border-radius:var(--radius);padding:.4em 0"><div class="note">${esc(mmdd(x))}<br>週${WD[wdayOf(x)]}</div><div style="font-size:1.3rem;font-weight:700" aria-label="${m[1]}">${m[0]}</div></div>` }).join('')}</div>
+      <div class="family-week">${days.map(x=>{ const m=mark(x); return `<div class="${m[0]==='✓'?'complete':m[0]==='△'?'partial':m[0]==='✗'?'missed':''}"><div class="note">${esc(mmdd(x))}<br>週${WD[wdayOf(x)]}</div><div aria-label="${m[1]}">${m[0]}</div></div>` }).join('')}</div>
       <p class="note">✓ 完成（含自己選的單字本）　△ 練習了一部分　✗ 沒有背　休 休息日　— 沒功課</p>
       <p class="note">這 7 天共背新字 ${sum('nw')} 個、複習 ${sum('rv')} 次。</p>${sum('xn')||sum('xr')?`<p class="note">自己選的單字本（非作業）：新字 ${sum('xn')} 個、複習 ${sum('xr')} 次。</p>`:''}</div></div>
     <p class="note">此頁面僅供追蹤學習進度，無法編輯。進度會在孩子完成練習後更新。</p></div>`;
@@ -1565,6 +1627,7 @@ function viewTeacher(){
   const wk={}; rows.forEach(r=>(r.wk||[]).forEach(id=>{ wk[id]=(wk[id]||0)+1 }));
   const weak=Object.entries(wk).sort((a,b)=>b[1]-a[1]).slice(0,5).filter(x=>BYID[x[0]]);
   return `<div class="wrap wide"><div class="toprow"><h1 class="title">老師頁</h1>${themeSeg()}</div>
+  <div class="desk-summary"><div><b>${rows.length}</b><span>曾回報學生</span></div><div><b>${rows.filter(r=>r.d===t).length}</b><span>今日回報</span></div><div><b>${OFF.sets.length}</b><span>單字本</span></div></div>
   <div class="g2 tmain">
   <div class="col">${pubCard()}${officialAdmin()}${hwAdmin(rows)}</div>
   <div class="col"><div class="card stack"><h2>學生回報</h2>
@@ -1630,6 +1693,10 @@ function render(){
   else if(v==='report') html=viewReport();
   else html=viewHome();
   if(['books','cal','browse','report','set','flip','typesetup'].includes(v)&&!html.includes('class="tabbar')) html+=tabbar(v==='report'?'me':'home',true);
+  if(v==='teacher'||v==='parent'){
+    const label=v==='parent'?'FAMILY JOURNAL':uiFlag.tdet?'STUDENT REPORT':uiFlag.tset?'WORD COLLECTION':'TEACHER EDITION';
+    html=html.replace(/<div class="wrap (wide|fluid)">/,m=>m+edition(label));
+  }
   app.dataset.page=v;
   app.innerHTML=html;
   if(v==='home'&&window.DWCover) window.DWCover.apply(app.querySelector('.hm-fig'));
