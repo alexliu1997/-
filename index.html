@@ -487,6 +487,14 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 .family-week .missed{color:var(--bad);border-color:currentColor}
 .family-week .complete .note,.family-week .partial .note{color:inherit}
 .family-week+p+p{border-top:1px solid var(--line);padding-top:12px;color:var(--fg);font-weight:600}
+/* 家長頁：電腦版兩張卡片等高；數字、狀態符號不換行，高度不隨內容變 */
+#app[data-page=parent] .g2.par{align-items:stretch}
+.par .idx .nums{margin-top:auto}
+.par .nums>div{container-type:inline-size;min-width:0}
+.par .nums b{white-space:nowrap;font-size:min(clamp(25px,3.2vw,46px),22cqi)}
+.family-week [aria-label]{line-height:1.4;height:1.4em}
+.par .legend span{white-space:nowrap;margin-right:1em}
+.par .legend span:last-child{margin-right:0}
 #app[data-page=parent] .wrap>.lead{padding:32px 20px;background:var(--surface);border-left:3px solid var(--accent)}
 .desk-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:18px 0;border-bottom:1px solid var(--line2);gap:6px}
 .desk-summary>div{padding-left:clamp(6px,2vw,32px);border-left:1px solid var(--line)}
@@ -1455,7 +1463,7 @@ function viewParent(){
       ${ago>0?`<p class="note">最近一次更新是 ${ago===1?'昨天':mmdd(last.d)}。</p>`:''}</div>
     <div class="card stack"><h2>最近 7 天</h2>
       <div class="family-week">${days.map(x=>{ const m=mark(x); return `<div class="${m[0]==='✓'?'complete':m[0]==='△'?'partial':m[0]==='✗'?'missed':''}"><div class="note">${esc(mmdd(x))}<br>週${WD[wdayOf(x)]}</div><div aria-label="${m[1]}">${m[0]}</div></div>` }).join('')}</div>
-      <p class="note">✓ 完成（含自己選的單字本）　△ 練習了一部分　✗ 沒有背　休 休息日　— 沒功課</p>
+      <p class="note legend"><span>✓ 完成（含自己選的單字本）</span><span>△ 練習了一部分</span><span>✗ 沒有背</span><span>休 休息日</span><span>— 沒功課</span></p>
       <p class="note">這 7 天共背新字 ${sum('nw')} 個、複習 ${sum('rv')} 次。</p>${sum('xn')||sum('xr')?`<p class="note">自己選的單字本（非作業）：新字 ${sum('xn')} 個、複習 ${sum('xr')} 次。</p>`:''}</div></div>
     <p class="note">此頁面僅供追蹤學習進度，無法編輯。進度會在孩子完成練習後更新。</p></div>`;
 }
