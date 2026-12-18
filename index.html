@@ -960,7 +960,7 @@ function viewTypeSetup(){
     <div class="card stack">
       ${grp('scope','要練哪些字',[['today',`今天學過的（${nToday}）`],['all',`這本已學過的全部（${learned.length}）`],['weak','最不熟的']])}
       ${grp('n','數量',[[10,'10 個'],[20,'20 個'],[30,'30 個'],[50,'50 個'],[0,'全部']])}
-      <p class="note">每一題一開始都沒有提示，只有一條線。卡住的時候可以按「提示」，先出現字數和發音，再按一次出現字首。實在想不起來，按「我還是不會」會算答錯。</p>
+      <p class="note">卡住時按「提示」看字數和發音，再按一次看字首。按「我還是不會」算答錯。</p>
     </div>
     ${will?`<button class="btn go" data-a="typing-go">開始（${will} 題）</button>`:`<p class="status">這個範圍沒有可以練的字。${cfg.scope==='today'?'今天還沒學過或複習過字，可以換成「這本已學過的全部」。':''}</p>`}
   </div>`;
@@ -1177,7 +1177,7 @@ function viewBooks(){
   const rows=desk.map(s=>{ const p=setProg(s), pl=planSet(s), todo=pl.rev.length+pl.nw.length, mine=P.sets.includes(s);
     return `<div class="card book">${coverHTML(s)}<div class="bk-body"><div class="bk-name">${esc(s.name)}</div>
       <div class="bk-prog"><span>已學：${p.l}/${p.n} 字${todo&&p.n?`・今天 ${todo}`:''}</span><div class="bar"><i style="width:${p.pct}%"></i></div></div>
-      <div class="bk-foot"><span class="note">${mine?'我的單字本':'老師的單字本'}</span><span class="row" style="gap:8px">${mine&&!hasHw?`<button class="btn ghost small" data-a="open-set" data-id="${s.id}">編輯</button>`:''}<button class="btn soft small" data-a="${hasHw?'open-set':'pick-set'}" data-id="${s.id}">學習此書</button></span></div></div></div>`;
+      <div class="bk-foot"><span class="note">${mine?'我的單字本':'老師的單字本'}</span><span class="row" style="gap:8px">${mine&&!hasHw?`<button class="btn ghost small" data-a="open-set" data-id="${s.id}">編輯</button>`:''}<button class="btn soft small" data-a="${!hasHw?'pick-set':todo?'start-set':'open-set'}" data-id="${s.id}">學習此書</button></span></div></div></div>`;
   }).join('');
   const canAdd=P.sets.length<MAX_SETS;
   return `<div class="wrap fluid">${backBtn()}
@@ -1335,7 +1335,7 @@ function viewDone(){
   }
   const tomorrow=hwItems().filter(d=>P.cards[d.id]&&P.cards[d.id].due<=addDays(t,1)).length;
   return `<div class="wrap"><div class="card idx stack">
-    <h1 class="title">${S.practice?'練習結束':'恭喜你！今天的單字背完了🎉🎉'}</h1>
+    <h1 class="title">${S.practice?'練習結束':'恭喜你！今天的單字背完了'}</h1>
     <div class="grid3"><div class="stat"><b>${S.ok}/${S.tot}</b><span>第一次就答對</span></div>
       <div class="stat"><b>${streakCount()}</b><span>連續天數</span></div>
       <div class="stat"><b>${tomorrow}</b><span>明天要複習</span></div></div>
@@ -1352,7 +1352,7 @@ function viewSet(){
   const tab=uiFlag.addTab==='bulk'?'bulk':'one', pl=planSet(s), n=s.items.length, learnedN=s.items.filter(x=>P.cards[x.id]).length, remain=pl.rev.length+pl.nw.length;
   return `<div class="wrap fluid"><div class="g2 set"><div class="col">
     <div class="row between"><button class="back" data-a="set-back" aria-label="返回">${IC.back}</button><span class="tag">${n} 個字</span></div>
-    <h1 class="title">${esc(s.name)}</h1>${ro?'<p class="note">老師的單字本，只能背、不能修改。</p>':''}
+    <h1 class="title">${esc(s.name)}</h1>
     <div class="card stack">
       ${n===0?'<p class="lead">這本還沒有單字，先在下面加幾個。</p>'
         :remain?`<button class="btn block" data-a="start-set" data-id="${s.id}">開始測驗：複習 ${pl.rev.length} 字・新字 ${pl.nw.length} 字</button>`
