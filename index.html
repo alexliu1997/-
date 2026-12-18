@@ -539,6 +539,9 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
   .hm .hm-fig .hm-cover{ right:calc(var(--hm-right) + 4%) }
   .hm .hm-fig .hm-prog{ right:calc(var(--hm-right) + 3%) }
   .hm .hm-fig .hm-cover h1{ font-size:min(5.6vw,12svh,104px) }
+  /* 圖的主角（小屋、山）原本在右邊會被面板蓋住，電腦版把圖左右翻轉；圖上沒有文字，手機版不翻 */
+  .hm .hm-fig{ background-image:none }
+  .hm .hm-fig::after{ content:""; position:absolute; inset:0; z-index:-2; background:var(--cover-img,none) center 56%/cover no-repeat; transform:scaleX(-1); pointer-events:none }
   .hm>.hm-head{ grid-row:1; border-top:0; padding-top:24px; padding-bottom:10px }
   .hm>.hm-head h2{ font-size:19px }
   .hm>.hm-nums{ grid-row:2; padding-top:14px; padding-bottom:12px }
