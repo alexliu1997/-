@@ -580,9 +580,6 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
   .hm::after{ content:""; position:fixed; top:0; bottom:0; right:0; width:var(--hm-right); z-index:1; pointer-events:none;
        background:rgba(250,248,242,.52); background:color-mix(in srgb, var(--bg) var(--hm-glass,52%), transparent);
        -webkit-backdrop-filter:blur(2px) saturate(1.1); backdrop-filter:blur(2px) saturate(1.1); border-left:1px solid color-mix(in srgb, var(--fg) 14%, transparent) }
-  /* 面板變透明後，字加一圈跟底色一樣的淡光暈，壓在圖上也讀得清楚 */
-  .hm>:is(.hm-head,.hm-nums,.hm-status,.hm-links,.hm-daily){ text-shadow:0 0 3px var(--bg), 0 0 8px var(--bg), 0 0 14px color-mix(in srgb, var(--bg) 70%, transparent) }
-  .hm>.hm-links button::after{ text-shadow:inherit }
   .hm>.hm-daily .stepper{ background:color-mix(in srgb, var(--bg) 55%, transparent) }
   .hm>.hm-head,.hm>.hm-nums,.hm>.hm-status,.hm>.hm-links,.hm>.hm-daily{ position:relative; z-index:2; margin-left:calc(100vw - var(--hm-right) - 16px); margin-right:-16px; padding-left:14px; padding-right:14px }
   .hm>.hm-head{ border-top:0; padding-top:6px; padding-bottom:10px; display:block }
