@@ -832,6 +832,9 @@ function say(w){
   if(!canSpeak) return;
   try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(w); u.lang='en-US'; if(voice) u.voice=voice; u.rate=LV[lvl()].speed; speechSynthesis.speak(u) }catch(e){}
 }
+/* 自動發音：預設打開，開關只存在這台裝置（不放進學習紀錄，也不上傳） */
+const autoOn=()=>load('vocab-autospeak')!=='off';
+function autoSay(w,ms){ if(canSpeak&&w&&autoOn()) setTimeout(()=>say(w),ms==null?250:ms) }
 const SPK='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const spkBtn=(w,cls)=>canSpeak?`<button type="button" class="spk ${cls||''}" data-a="speak" data-w="${esc(w)}" aria-label="播放發音">${SPK}</button>`:'';
 
@@ -933,6 +936,7 @@ function setEntry(){
   S.phase=e.relearn&&e.first?'intro':'ask';   /* 不再先看單字卡：認識新字改用首頁「翻單字卡」，這裡直接考試 */
   S.last=null; S.t0=Date.now(); S.hl=0;
   if(S.phase==='ask'&&S.q.type==='listen') setTimeout(()=>{ if(S&&S.phase==='ask'&&S.queue[0]===e) say(itemOf(e.id).w) },250);
+  else if(S.phase==='intro'||(S.phase==='ask'&&S.q.type==='en2zh')) setTimeout(()=>{ if(S&&S.queue[0]===e&&(S.phase==='intro'||S.phase==='ask')&&autoOn()) say(itemOf(e.id).w) },250);   // 自動發音：看得到英文時才念，看中文選英文不念
 }
 function answer(correct,given){
   const e=S.queue[0], t=todayStr();
@@ -1066,7 +1070,7 @@ function viewHome(){
     if(remain){
       state=ul.nw+ul.rv?'學習中':'今天還沒開始';
       status='<p>自己選的單字本，練完一輪就算今天打卡。</p>'+qnote(pl.q);
-      action=`<button class="hm-start" data-a="start-set" data-id="${fs.id}">${ul.nw+ul.rv?'繼續學習':'開始學習'}<b aria-hidden="true">→</b></button>`;
+      action=`<button class="hm-start" data-a="start-set" data-id="${fs.id}">${ul.nw+ul.rv?'繼續測驗':'開始測驗'}<b aria-hidden="true">→</b></button>`;
     }else{
       state='今天完成';
       status=`<p>這本今天練完了。${tomo}</p>`;
@@ -1083,14 +1087,14 @@ function viewHome(){
   }else{
     state=lg.nw+lg.rv?'學習中':'今天還沒開始';
     status=(pl.backlog?`<p>還有 ${pl.backlog} 個字待複習，會分到接下來幾天，不用一次補完。</p>`:'')+qnote(pl.q);
-    action=`<button class="hm-start" data-a="start">${lg.nw+lg.rv?'繼續學習':'開始學習'}<b aria-hidden="true">→</b></button>`;
+    action=`<button class="hm-start" data-a="start">${lg.nw+lg.rv?'繼續測驗':'開始測驗'}<b aria-hidden="true">→</b></button>`;
   }
   const sdToday=!!(P.log[t]&&P.log[t].sd);
   if(!free&&H.length&&!done&&sdToday) status='<p class="warn">今天自選單字已打卡，但老師指派的功課還沒完成。</p>'+status;
   const canType=items.some(x=>P.cards[x.id]);
   const link=(attrs,txt,note)=>`<button ${attrs}><span><span class="hm-lt">${txt}</span>${note?`<span class="hm-ln">${note}</span>`:''}</span></button>`;
   const links=[
-    items.length?link('data-a="flip-today"','翻單字卡'):'',
+    items.length?link('data-a="flip-today"','今日單字卡'):'',
     canType?link(`data-a="typing-setup" data-id="${free?fs.id:''}"`,'打字練習<span class="hm-opt">選用</span>','自己打字拼單字，可選範圍和數量。不影響每日進度。'):'',
     items.length?(free?link(`data-a="open-set" data-id="${fs.id}"`,'單字表'):link('data-a="browse"','單字表')):'',
     link('data-a="books" aria-label="換一本單字本，看各本進度"','換單字本'),
@@ -1128,10 +1132,11 @@ function viewBooks(){
       <div class="bk-prog"><span>已學：${p.l}/${p.n} 字</span><div class="bar"><i style="width:${p.pct}%"></i></div></div></div></div>`;
   }).join(''):'<p class="lead">老師還沒有出功課。可以從下面的書桌挑一本來練習。</p>';
   const desk=OFF.sets.filter(s=>!s.hidden&&s.items.length&&!hs.includes(s)).concat(P.sets);
+  const hasHw=hwItems().length>0;   // 有老師功課時首頁只顯示功課，所以維持進單字本頁
   const rows=desk.map(s=>{ const p=setProg(s), pl=planSet(s), todo=pl.rev.length+pl.nw.length, mine=P.sets.includes(s);
     return `<div class="card book">${coverHTML(s)}<div class="bk-body"><div class="bk-name">${esc(s.name)}</div>
       <div class="bk-prog"><span>已學：${p.l}/${p.n} 字${todo&&p.n?`・今天 ${todo}`:''}</span><div class="bar"><i style="width:${p.pct}%"></i></div></div>
-      <div class="bk-foot"><span class="note">${mine?'我的單字本':'老師的單字本'}</span><button class="btn soft small" data-a="open-set" data-id="${s.id}">學習此書</button></div></div></div>`;
+      <div class="bk-foot"><span class="note">${mine?'我的單字本':'老師的單字本'}</span><span class="row" style="gap:8px">${mine&&!hasHw?`<button class="btn ghost small" data-a="open-set" data-id="${s.id}">編輯</button>`:''}<button class="btn soft small" data-a="${hasHw?'open-set':'pick-set'}" data-id="${s.id}">學習此書</button></span></div></div></div>`;
   }).join('');
   const canAdd=P.sets.length<MAX_SETS;
   return `<div class="wrap fluid">${backBtn()}
@@ -1163,6 +1168,9 @@ function viewMe(){
     <div class="col"><div class="card menu">
       <div class="mrow"><span>顯示模式</span>${themeSeg()}</div>
       ${restBlock()}
+      ${canSpeak?`<div class="mrow"><span>自動發音</span><span class="row" style="gap:8px">
+        <button class="btn ghost small ${autoOn()?'on':''}" data-a="autospeak" data-v="1" aria-pressed="${autoOn()}">開</button>
+        <button class="btn ghost small ${autoOn()?'':'on'}" data-a="autospeak" data-v="0" aria-pressed="${!autoOn()}">關</button></span></div>`:''}
       ${P.code?'':`<div class="mrow"><span>介面</span><span class="row" style="gap:8px">
         <button class="btn ghost small ${P.level==='kid'?'on':''}" data-a="level" data-v="kid" aria-pressed="${P.level==='kid'}">國小</button>
         <button class="btn ghost small ${P.level==='teen'?'on':''}" data-a="level" data-v="teen" aria-pressed="${P.level==='teen'}">國中・高中</button></span></div>`}
@@ -1307,7 +1315,7 @@ function viewSet(){
     <h1 class="title">${esc(s.name)}</h1>${ro?'<p class="note">老師的單字本，只能背、不能修改。</p>':''}
     <div class="card stack">
       ${n===0?'<p class="lead">這本還沒有單字，先在下面加幾個。</p>'
-        :remain?`<button class="btn block" data-a="start-set" data-id="${s.id}">開始：複習 ${pl.rev.length} 字・新字 ${pl.nw.length} 字</button>`
+        :remain?`<button class="btn block" data-a="start-set" data-id="${s.id}">開始測驗：複習 ${pl.rev.length} 字・新字 ${pl.nw.length} 字</button>`
         :`<p class="lead">今天這本練完了。</p>${learnedN?`<button class="btn ghost block" data-a="practice-set" data-id="${s.id}">再練一輪（不影響排程）</button>`:''}`}
       ${n?`<button class="btn ghost block" data-a="flip" data-id="${s.id}">翻單字卡</button>`:''}
     </div>
@@ -1342,6 +1350,10 @@ function viewSet(){
       ${uiFlag.delset?`<div class="row"><span class="note">刪除「${esc(s.name)}」和裡面的 ${n} 個字？</span><button class="btn small" data-a="delset-yes" data-id="${s.id}">確定刪除</button><button class="btn ghost small" data-a="delset-no">取消</button></div>`
         :`<button class="btn ghost small" style="align-self:flex-start" data-a="delset">刪除這本單字本</button>`}
     </div></details>`}</div></div></div>`;
+}
+function flipWord(){
+  const deck=uiFlag.deck?uiFlag.deck.map(itemOf).filter(Boolean):null, s=deck?{items:deck}:findSet(uiFlag.setId);
+  return s&&s.items.length?s.items[clamp(uiFlag.fi||0,0,s.items.length-1)].w:null;
 }
 function viewFlip(){
   /* 兩種來源：單字本頁的整本，或首頁「翻單字卡」的今日單字(deck) */
@@ -1736,17 +1748,18 @@ app.addEventListener('click',async e=>{
   else if(a==='calday'){ uiFlag.cd=uiFlag.cd===b.dataset.d?null:b.dataset.d; render() }
   else if(a==='addbook'){ uiFlag.addbook=!uiFlag.addbook; render(); const i=app.querySelector('#setname'); if(i) i.focus() }
   else if(a==='open-set'){ rememberSet(b.dataset.id); setFrom=(view==='books')?'books':(view==='home'||view==='me')?'home':setFrom; uiFlag={setId:b.dataset.id}; go('set') }
+  else if(a==='pick-set'){ rememberSet(b.dataset.id); uiFlag={}; go('home'); window.scrollTo(0,0) }
   else if(a==='start-set'){ rememberSet(b.dataset.id); if(buildSession(false,b.dataset.id)) go('session') }
   else if(a==='daily'){ P.daily=clamp(quota().newPer+Number(b.dataset.d),1,30); saveP(); render() }
   else if(a==='practice-set'){ if(buildSession(true,b.dataset.id)) go('session') }
-  else if(a==='flip'){ uiFlag={setId:b.dataset.id,fi:0,ff:false}; go('flip') }
+  else if(a==='flip'){ uiFlag={setId:b.dataset.id,fi:0,ff:false}; go('flip'); if(view==='flip') autoSay(flipWord(),0) }
   else if(a==='flip-today'){
     const fs0=(!hwItems().length&&P.last)?findSet(P.last):null, free0=!!(fs0&&fs0.items.length);
     const pl0=free0?planSet(fs0):planToday(), all0=free0?fs0.items:hwItems();
-    const ids=pl0.nw.concat(pl0.rev); uiFlag={deck:ids.length?ids:all0.map(x=>x.id),fi:0,ff:false}; go('flip') }
+    const ids=pl0.nw.concat(pl0.rev); uiFlag={deck:ids.length?ids:all0.map(x=>x.id),fi:0,ff:false}; go('flip'); if(view==='flip') autoSay(flipWord(),0) }
   else if(a==='flipcard'){ uiFlag.ff=!uiFlag.ff; render() }
-  else if(a==='fnext'){ uiFlag.fi=(uiFlag.fi||0)+1; uiFlag.ff=false; render() }
-  else if(a==='fprev'){ uiFlag.fi=Math.max(0,(uiFlag.fi||0)-1); uiFlag.ff=false; render() }
+  else if(a==='fnext'){ uiFlag.fi=(uiFlag.fi||0)+1; uiFlag.ff=false; render(); autoSay(flipWord(),0) }
+  else if(a==='fprev'){ uiFlag.fi=Math.max(0,(uiFlag.fi||0)-1); uiFlag.ff=false; render(); autoSay(flipWord(),0) }
   else if(a==='delword'){
     const id=b.dataset.id;
     if(uiFlag.delw===id){ const s=setOfItem(id); if(s) s.items=s.items.filter(x=>x.id!==id); delete P.cards[id]; saveP(); uiFlag.delw=null }
@@ -1778,6 +1791,7 @@ app.addEventListener('click',async e=>{
   }
   else if(a==='toggle'){ uiFlag.open=uiFlag.open===b.dataset.id?null:b.dataset.id; const y=window.scrollY; render(); window.scrollTo(0,y) }
   else if(a==='level'){ P.level=b.dataset.v; saveP(); render() }
+  else if(a==='autospeak'){ save('vocab-autospeak',b.dataset.v==='1'?'on':'off'); render() }
   else if(a==='rest-edit'){ uiFlag.sel=(P.rest.next?P.rest.next.days:P.rest.days).slice(); render() }
   else if(a==='rd'){ const d=Number(b.dataset.d), s=uiFlag.sel; if(s.includes(d)) s.splice(s.indexOf(d),1); else{ s.push(d); if(s.length>2) s.shift() } render() }
   else if(a==='rest-cancel'){ uiFlag.sel=null; render() }
