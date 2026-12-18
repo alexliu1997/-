@@ -548,6 +548,23 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 <div id="app"></div>
 
 <script src="assets/cover-art.js?v=seasons1"></script>
+<script>
+/* 只給左右兩欄 demo 看的假資料：只在 githack 測試網址加 #teen-demo2col 時生效，不連雲端。這個分支不會合併。 */
+(function(){
+  if(!/(^|\.)githack\.com$/.test(location.hostname)||location.hash!=='#teen-demo2col') return;
+  window.fetch=function(){ return new Promise(function(){}) };
+  var pad=function(n){return String(n).padStart(2,'0')}, d=new Date();
+  var day=function(n){var x=new Date(d);x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
+  var W=['abandon','absorb','accurate','achieve','adapt','adequate','advocate','allocate','ambiguous','analyze','anticipate','apparent','approach','assess','assume','benefit','capacity','challenge','coherent','commit','compatible','comprehensive','concept','consistent','constrain','contribute','convince','crucial','decline','demonstrate'];
+  var Z=['放棄','吸收','精確的','達成','適應','足夠的','提倡','分配','模稜兩可的','分析','預期','明顯的','方法；接近','評估','假定','好處','容量；能力','挑戰','有條理的','承諾','相容的','全面的','概念','一致的','限制','貢獻','說服','關鍵的','下降','證明'];
+  var items=W.map(function(w,i){return {id:'demo'+i,w:w,zh:Z[i],pos:''}});
+  var cards={}; for(var i=0;i<12;i++) cards['demo'+i]={due:i<4?day(0):day(2+i%3),last:day(-1),S:2,D:5,reps:1,lapses:0};
+  var today=d.getDay(), rest=[0,1,2,3,4,5,6].filter(function(x){return x!==today}).slice(0,1);
+  var log={}; log[day(0)]={nw:3,rv:2,ok:4,tot:5}; log[day(-1)]={nw:5,rv:3,ok:7,tot:8,done:true}; log[day(-2)]={nw:5,rv:2,ok:6,tot:7,done:true};
+  localStorage.setItem('pv:vocab-data-v1',JSON.stringify({seq:1,sets:[{id:'demoset',name:'學測核心單字 Level 3',items:items}],hw:{demo2col:[{set:'demoset'}]}}));
+  localStorage.setItem('pv:vocab-review-v1:demo2col',JSON.stringify({nick:'示範學生',level:'teen',code:'demo2col',cards:cards,log:log,streak:{count:2,last:day(-1)},rest:{days:rest,next:null},sets:[],ulog:{},seq:0,ts:1}));
+})();
+</script>
 <script id="appjs">
 (function(){
 'use strict';
