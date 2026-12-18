@@ -529,7 +529,7 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
    --hm-right 是右邊面板的寬度 */
 @media (min-width:900px) and (hover:hover){
   body.hastab:has(.hm){ padding-bottom:24px }
-  .hm{ --hm-right:clamp(360px,38%,560px); display:grid; grid-template-columns:minmax(0,1fr) var(--hm-right); grid-template-rows:auto auto auto 1fr auto;
+  .hm{ --hm-right:clamp(360px,38%,560px); display:grid; grid-template-columns:minmax(0,1fr) var(--hm-right); grid-template-rows:auto auto auto auto 1fr auto;
        min-height:max(440px, calc(100svh - 128px)) }
   .hm .hm-fig{ grid-column:1 / -1; grid-row:1 / -1; height:auto; z-index:0 }
   .hm::after{ content:""; grid-column:2; grid-row:1 / -1; z-index:1; pointer-events:none;
@@ -550,11 +550,20 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
   .hm>.hm-status{ grid-row:3; font-size:15px; line-height:1.55 }
   .hm>.hm-status p{ padding-top:8px }
   .hm>.hm-status p:last-child{ padding-bottom:8px }
-  .hm>.hm-links{ grid-row:4; align-self:start; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:18px; border-top-color:transparent }
+  .hm>.hm-links{ grid-row:5; align-self:start; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:18px; border-top-color:transparent }
   .hm>.hm-links button{ min-height:54px; padding:8px 0; gap:8px }
   .hm>.hm-links .hm-ln{ font-size:11px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
-  .hm>.hm-daily{ grid-row:5; padding-top:12px; padding-bottom:16px; border-bottom:0 }
+  .hm>.hm-daily{ grid-row:6; padding-top:12px; padding-bottom:16px; border-bottom:0 }
+  /* 電腦版：開始測驗移到右邊面板，放在今日單字卡上面，左邊圖上那顆拿掉 */
+  .hm .hm-fig .hm-start{ display:none }
+  .hm>.hm-go{ display:block; grid-column:2; grid-row:4; z-index:2; padding:6px clamp(22px,2.4vw,36px) 4px }
+  .hm-go-btn{ display:flex; align-items:center; justify-content:space-between; width:100%; min-height:54px; padding:0 22px; border:1px solid var(--fg);
+       background:var(--fg); color:var(--bg); font:15px var(--ui); letter-spacing:3px; cursor:pointer; border-radius:0; transition:opacity .2s }
+  .hm-go-btn:hover{ opacity:.88 }
+  .hm-go-btn b{ font-weight:400; font-size:20px }
+  .hm-go-btn.ghost{ background:transparent; color:var(--fg) }
 }
+.hm-go{ display:none }
 </style>
 <link rel="stylesheet" href="assets/seasons.css">
 
@@ -1157,6 +1166,7 @@ function viewHome(){
     <div class="hm-head"><h2>今日任務</h2><small>${esc(P.nick)}　/　${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日　週${WD[d.getUTCDay()]}</small></div>
     ${items.length?`<div class="hm-nums"><div><small>新字</small><b>${pl.nw.length}</b></div><div><small>複習</small><b>${pl.rev.length}</b></div><div><small>未學</small><b>${counts.new}</b></div></div>`:''}
     <div class="hm-status" role="status">${status}</div>
+    ${action?`<div class="hm-go">${action.replace('class="hm-start','class="hm-go-btn')}</div>`:''}
     <div class="hm-links">${links}</div>
     ${daily}
   </section>${tabbar('home')}`;
