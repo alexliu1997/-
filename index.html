@@ -1205,7 +1205,7 @@ function viewMe(){
   return `<div class="wrap fluid"><div class="g2 me"><div class="col">
     <div class="me-hero">${IC.avatar}<div class="me-name">${esc(P.nick)}</div>${P.code?`<div class="note">代碼：${esc(P.code)}</div>`:''}
       <button class="pill-s" style="border:0;font:inherit;font-weight:700;cursor:pointer;margin-top:6px;min-height:36px;padding:6px 14px" data-a="cal">打卡 ${sc} 天 ›</button></div>
-    <div class="card"><div class="sc">${tile('books','t1',IC.book,'單字書')}${tile('browse','t2',IC.list,'功課單字')}${tile('cal','t3',IC.cal,'打卡日曆')}${tile('report','t4',IC.send,'回報老師')}</div></div></div>
+    <div class="card"><div class="sc">${tile('books','t1',IC.book,'單字本')}${tile('browse','t2',IC.list,'功課單字')}${tile('cal','t3',IC.cal,'打卡日曆')}${tile('report','t4',IC.send,'回報老師')}</div></div></div>
     <div class="col"><div class="card menu">
       <div class="mrow"><span>顯示模式</span>${themeSeg()}</div>
       ${restBlock()}
@@ -1509,7 +1509,7 @@ function viewParent(){
   else if(tr&&tr.nw+tr.rv>0) status=['進行中','今天背了一部分，還沒完成。'];
   else status=['還沒背','今天還沒開始背。'];
   const ago=Math.round(dnum(t)-dnum(last.d));
-  return `<div class="wrap fluid"><div class="hero"><div class="toprow"><h1 class="pgtitle">${esc(d.name||'孩子')} 的單字進度</h1>${themeSeg()}</div></div>
+  return `<div class="wrap fluid"><div class="hero"><div class="toprow"><h1 class="pgtitle">${d.name?esc(d.name)+(/[\x00-\x7f]$/.test(d.name)?' ':''):'孩子'}的單字進度</h1>${themeSeg()}</div></div>
     <div class="g2 par"><div class="card idx stack"><div class="row between"><h2>今天</h2><span class="tag ${status[0]==='完成'?'known':status[0]==='還沒背'?'learning':''}">${status[0]}</span></div>
       <p>${status[1]}</p>${tr&&(tr.xn||tr.xr)?`<p class="note">今天另外自己練習了非作業單字：新字 ${tr.xn||0} 個、複習 ${tr.xr||0} 次。</p>`:''}<div class="nums"><div><b>${last.st}</b><span>連續天數</span></div><div><b>${last.hn?last.kn+'/'+last.hn:'—'}</b><span>功課熟悉</span></div><div><b>${sum('tot')?Math.round(sum('ok')/sum('tot')*100)+'%':'—'}</b><span>本週答對率</span></div></div>
       ${ago>0?`<p class="note">最近一次更新是 ${ago===1?'昨天':mmdd(last.d)}。</p>`:''}</div>
