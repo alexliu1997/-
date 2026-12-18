@@ -831,13 +831,22 @@ function hwSets(){
   return out;
 }
 function hwItems(){ const seen=new Set(), out=[]; hwSets().forEach(s=>s.items.forEach(it=>{ if(!seen.has(it.id)){ seen.add(it.id); out.push(it) } })); return out }
+/* 功課有好幾本時，學生可以選先背哪一本(P.hwFocus)：新字先從那本出，複習照舊涵蓋全部功課。
+   選的那本背完了或不再是功課，就回到「第一本還有未學字的」 */
+function hwCur(hs){
+  hs=hs||hwSets(); const left=x=>x.items.some(d=>!P.cards[d.id]);
+  const f=hs.find(x=>x.id===P.hwFocus);
+  return (f&&left(f))?f:(hs.find(left)||hs[0]);
+}
 function planToday(){
   const t=todayStr(), lg=logOf(t), H=hwItems();
   const due=H.filter(d=>P.cards[d.id]&&P.cards[d.id].due<=t)
     .sort((a,b)=>retr(dnum(t)-dnum(P.cards[a.id].last),P.cards[a.id].S)-retr(dnum(t)-dnum(P.cards[b.id].last),P.cards[b.id].S));
   const Q=effQuota(d=>P.log[d],due.length>0);
   const rev=due.slice(0,Math.max(0,Q.revCap-lg.rv)).map(d=>d.id);
-  const fresh=H.filter(d=>!P.cards[d.id]).map(d=>d.id);
+  const cs=hwCur(), first=(cs&&cs.id===P.hwFocus)?new Set(cs.items.map(d=>d.id)):null;
+  let fresh=H.filter(d=>!P.cards[d.id]).map(d=>d.id);
+  if(first) fresh=fresh.filter(id=>first.has(id)).concat(fresh.filter(id=>!first.has(id)));   // 選了先背的那本，新字先從那本出
   const nw=fresh.slice(0,Math.max(0,Q.newPer-lg.nw));
   return {rev,nw,backlog:Math.max(0,due.length-rev.length),q:Q};
 }
@@ -1085,8 +1094,8 @@ function viewHome(){
   const counts={new:0,learning:0,known:0}; items.forEach(d=>counts[stage(P.cards[d.id])]++);
   const learned=items.length-counts.new, pct=items.length?Math.round(learned/items.length*100):0;
   const tomorrow=items.filter(d=>P.cards[d.id]&&P.cards[d.id].due<=addDays(t,1)&&P.cards[d.id].due>t).length;
-  /* 功課有好幾本時，標題只放正在背的那本（第一本還有未學字的），另外一行寫共幾本 */
-  const cur=hs.find(x=>x.items.some(d=>!P.cards[d.id]))||hs[0];
+  /* 功課有好幾本時，標題只放正在背的那本（學生選的，或第一本還有未學字的），另外一行寫共幾本 */
+  const cur=hwCur(hs);
   const title=free?fs.name:!hs.length?'選一本單字本':cur.name, multi=!free&&hs.length>1;
   /* 按鈕與觸發條件和舊版完全相同，只改外觀和文字 */
   let status='', action='', state='';
@@ -1158,9 +1167,12 @@ function viewHome(){
 /* ---------- 畫面：選單字本 ---------- */
 function viewBooks(){
   const hs=hwSets();
-  const cur=hs.length?hs.map(s=>{ const p=setProg(s);
+  const hc=hs.length>1?hwCur(hs):null;   // 只有一本功課就不用選
+  const cur=hs.length?hs.map(s=>{ const p=setProg(s), now=hc===s, fin=p.n>0&&p.l>=p.n;
+    const pick=!hc?'':now?'<span class="pill-s">正在背</span>':fin?'<span class="note">已學完</span>'
+      :`<button class="btn soft small" data-a="hw-focus" data-id="${s.id}" aria-label="改成先背${esc(s.name)}">改背這本</button>`;
     return `<div class="book">${coverHTML(s)}<div class="bk-body"><div class="bk-name">${esc(s.name)}</div><div class="bk-sub">老師出的功課</div>
-      <div class="bk-prog"><span>已學：${p.l}/${p.n} 字</span><div class="bar"><i style="width:${p.pct}%"></i></div></div></div></div>`;
+      <div class="bk-prog"><span>已學：${p.l}/${p.n} 字</span><div class="bar"><i style="width:${p.pct}%"></i></div></div>${pick?`<div class="bk-foot"><span></span>${pick}</div>`:''}</div></div>`;
   }).join(''):'<p class="lead">老師還沒有出功課。可以從下面的書桌挑一本來練習。</p>';
   const desk=OFF.sets.filter(s=>!s.hidden&&s.items.length&&!hs.includes(s)).concat(P.sets);
   const hasHw=hwItems().length>0;   // 有老師功課時首頁只顯示功課，所以維持進單字本頁
@@ -1779,6 +1791,7 @@ app.addEventListener('click',async e=>{
   else if(a==='calday'){ uiFlag.cd=uiFlag.cd===b.dataset.d?null:b.dataset.d; render() }
   else if(a==='addbook'){ uiFlag.addbook=!uiFlag.addbook; render(); const i=app.querySelector('#setname'); if(i) i.focus() }
   else if(a==='open-set'){ rememberSet(b.dataset.id); setFrom=(view==='books')?'books':(view==='home'||view==='me')?'home':setFrom; uiFlag={setId:b.dataset.id}; go('set') }
+  else if(a==='hw-focus'){ P.hwFocus=b.dataset.id; saveP(); uiFlag={}; go('home'); window.scrollTo(0,0) }
   else if(a==='pick-set'){ rememberSet(b.dataset.id); uiFlag={}; go('home'); window.scrollTo(0,0) }
   else if(a==='start-set'){ rememberSet(b.dataset.id); if(buildSession(false,b.dataset.id)) go('session') }
   else if(a==='daily'){ P.daily=clamp(quota().newPer+Number(b.dataset.d),1,30); saveP(); render() }
