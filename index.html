@@ -957,7 +957,6 @@ function viewTypeSetup(){
   const grp=(key,lab,opts)=>`<div class="stack" style="gap:8px"><b>${lab}</b><div class="chips" role="group" aria-label="${lab}">${opts.map(([v,l])=>`<button type="button" data-a="tcfg" data-k="${key}" data-v="${v}" aria-pressed="${String(cfg[key])===String(v)}">${l}</button>`).join('')}</div></div>`;
   return `<div class="wrap"><div class="toprow"><button class="btn ghost small" data-a="home">返回首頁</button>${themeSeg()}</div>
     <h1 class="title">打字練習</h1>
-    <p class="lead">自己打字拼單字，是選用的練習，不影響每天的進度和打卡。</p>
     <div class="card stack">
       ${grp('scope','要練哪些字',[['today',`今天學過的（${nToday}）`],['all',`這本已學過的全部（${learned.length}）`],['weak','最不熟的']])}
       ${grp('n','數量',[[10,'10 個'],[20,'20 個'],[30,'30 個'],[50,'50 個'],[0,'全部']])}
@@ -1044,7 +1043,6 @@ function dueText(c){
 function viewSetup(){
   const li=linkInfo(), lv=li?li.level:((location.hash==='#kid')?'kid':'teen');
   return `<div class="wrap"><div class="toprow"><h1 class="title">每日單字</h1>${themeSeg()}</div>
-  <p class="lead">每天花幾分鐘，複習老師教過的單字。</p>
   <form class="card stack" data-form="setup">
     <label for="nick">你的暱稱</label>
     <input type="text" id="nick" name="nick" maxlength="12" autocomplete="off" required placeholder="請輸入暱稱" value="">
@@ -1058,7 +1056,7 @@ function viewSetup(){
     </fieldset>
     <p class="note" id="rderr" style="color:var(--bad)" aria-live="polite"></p>
     <button class="btn" type="submit">開始</button>
-    <p class="note">暱稱和學習進度只存在這個裝置的瀏覽器裡，不會上傳。</p>
+    ${li?'':'<p class="note">暱稱和學習進度只存在這個裝置的瀏覽器裡，不會上傳。</p>'}
   </form></div>`;
 }
 /* ---------- 圖示與共用元件 ---------- */
@@ -1183,7 +1181,7 @@ function viewBooks(){
   }).join('');
   const canAdd=P.sets.length<MAX_SETS;
   return `<div class="wrap fluid">${backBtn()}
-    <h1 class="pgtitle">我的學習任務 ${hs.length?'<span class="pill-s">正在學</span>':''}</h1>
+    <h1 class="pgtitle">我的學習任務</h1>
     <div class="card stack">${cur}${hs.length?'<div class="row"><button class="btn small" data-a="home">回首頁開始背</button><button class="btn ghost small" data-a="browse">看功課單字</button></div>':''}</div>
     <div class="dsk-head"><h2>我的書桌</h2>${canAdd?`<button class="btn outline small" data-a="addbook" aria-expanded="${!!uiFlag.addbook}">＋ 新增單字本</button>`:''}</div>
     ${uiFlag.addbook&&canAdd?`<form class="card row" data-form="newset"><input type="text" id="setname" name="setname" maxlength="20" placeholder="新單字本的名稱" style="flex:1 1 160px" aria-label="新單字本的名稱"><button class="btn small" type="submit">新增</button></form>`:''}
@@ -1206,7 +1204,7 @@ function viewMe(){
   const tile=(a,cls,ic,txt)=>`<button data-a="${a}"><span class="tile ${cls}">${ic}</span>${txt}</button>`;
   return `<div class="wrap fluid"><div class="g2 me"><div class="col">
     <div class="me-hero">${IC.avatar}<div class="me-name">${esc(P.nick)}</div>${P.code?`<div class="note">代碼：${esc(P.code)}</div>`:''}
-      <button class="pill-s" style="border:0;font:inherit;font-weight:700;cursor:pointer;margin-top:6px" data-a="cal">打卡 ${sc} 天 ›</button></div>
+      <button class="pill-s" style="border:0;font:inherit;font-weight:700;cursor:pointer;margin-top:6px;min-height:36px;padding:6px 14px" data-a="cal">打卡 ${sc} 天 ›</button></div>
     <div class="card"><div class="sc">${tile('books','t1',IC.book,'單字書')}${tile('browse','t2',IC.list,'功課單字')}${tile('cal','t3',IC.cal,'打卡日曆')}${tile('report','t4',IC.send,'回報老師')}</div></div></div>
     <div class="col"><div class="card menu">
       <div class="mrow"><span>顯示模式</span>${themeSeg()}</div>
@@ -1221,7 +1219,7 @@ function viewMe(){
         ? `<div class="mrow"><span class="note">清除這個裝置上的所有紀錄？</span><span class="row"><button class="btn small" data-a="reset-yes">確定清除</button><button class="btn ghost small" data-a="reset-no">取消</button></span></div>`
         : `<div class="mrow"><span>重設學習紀錄</span><button class="btn ghost small" data-a="reset">重設</button></div>`}
     </div>
-    <p class="note" style="text-align:center">暱稱和學習進度存在這個裝置的瀏覽器裡。</p>
+    ${P.code?'':'<p class="note" style="text-align:center">暱稱和學習進度存在這個裝置的瀏覽器裡。</p>'}
   </div></div></div>${tabbar('me')}`;
 }
 
@@ -1331,7 +1329,7 @@ function viewDone(){
       <h1 class="title">${kid?'這本練完了！':'練習完成'}</h1>
       <div class="grid3"><div class="stat"><b>${S.ok}/${S.tot}</b><span>第一次就答對</span></div>
         <div class="stat"><b>${tm}</b><span>明天要複習</span></div></div>
-      ${S.ok<S.tot?'<p class="lead">答錯的字會比較快再出現，多看幾次就會記住。</p>':''}</div>
+      </div>
       <button class="btn block" data-a="open-set" data-id="${S.scope}">回單字本</button>
       <button class="btn ghost block" data-a="home">回首頁</button></div>`;
   }
@@ -1341,7 +1339,6 @@ function viewDone(){
     <div class="grid3"><div class="stat"><b>${S.ok}/${S.tot}</b><span>第一次就答對</span></div>
       <div class="stat"><b>${streakCount()}</b><span>連續天數</span></div>
       <div class="stat"><b>${tomorrow}</b><span>明天要複習</span></div></div>
-    ${S.ok<S.tot?'<p class="lead">答錯的字會比較快再出現，多看幾次就會記住。</p>':''}
   </div>
   <button class="btn block" data-a="report">回報給老師</button>
   <button class="btn ghost block" data-a="home">回首頁</button></div>`;
