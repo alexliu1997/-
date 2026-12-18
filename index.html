@@ -1216,7 +1216,7 @@ function viewMe(){
         <button class="btn ghost small ${P.level==='kid'?'on':''}" data-a="level" data-v="kid" aria-pressed="${P.level==='kid'}">國小</button>
         <button class="btn ghost small ${P.level==='teen'?'on':''}" data-a="level" data-v="teen" aria-pressed="${P.level==='teen'}">國中・高中</button></span></div>`}
       ${uiFlag.reset
-        ? `<div class="mrow"><span class="note">清除這個裝置上的所有紀錄？</span><span class="row"><button class="btn small" data-a="reset-yes">確定清除</button><button class="btn ghost small" data-a="reset-no">取消</button></span></div>`
+        ? `<div class="mrow"><span class="note">${P.code?'清除所有學習紀錄？雲端的紀錄也會一起清掉。':'清除這個裝置上的所有紀錄？'}</span><span class="row"><button class="btn small" data-a="reset-yes">確定清除</button><button class="btn ghost small" data-a="reset-no">取消</button></span></div>`
         : `<div class="mrow"><span>重設學習紀錄</span><button class="btn ghost small" data-a="reset">重設</button></div>`}
     </div>
     ${P.code?'':'<p class="note" style="text-align:center">暱稱和學習進度存在這個裝置的瀏覽器裡。</p>'}
