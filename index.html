@@ -215,6 +215,8 @@ td.num{ font-variant-numeric:tabular-nums }
 .menu{ padding:0 }
 .mrow{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px var(--pad); border-bottom:1px solid var(--line); min-height:58px }
 .mrow:last-child{ border-bottom:0 }
+.restbox{ padding:16px var(--pad); border-bottom:1px solid var(--line) }
+.sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 .mrow > span:first-child{ min-width:0 }
 .calhead{ text-align:center; padding-top:8px; display:flex; flex-direction:column; align-items:center; gap:4px }
 .wk{ display:grid; grid-template-columns:repeat(7,1fr); text-align:center; color:var(--muted); font-size:.8rem; font-weight:600; position:sticky; top:0; z-index:5; background:var(--bg); padding:10px 0 8px }
@@ -571,8 +573,9 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 </style>
 <link rel="stylesheet" href="assets/seasons.css">
 <link rel="stylesheet" href="assets/motion.css?v=1">
+<link rel="stylesheet" href="assets/layout.css?v=1">
 
-<div id="app"></div>
+<main id="app"></main>
 
 <script src="assets/motion.js?v=1"></script>
 <script src="assets/cover-art.js?v=motion1"></script>
@@ -1068,7 +1071,7 @@ const posTag=it=>it.pos?`<span class="pos">${esc(it.pos)}</span>`:'';
 function wordCard(it,opts){
   opts=opts||{};
   return `<div class="card idx stack">
-    <div class="row between"><div class="stack" style="gap:6px;min-width:0">
+    <div class="row between"><div class="stack" style="gap:8px;min-width:0">
       <div class="word">${esc(it.w)}</div>
       ${it.kk?`<div class="kk">[${esc(it.kk)}]</div>`:''}
     </div>${spkBtn(it.w)}</div>
@@ -1243,7 +1246,7 @@ function viewBooks(){
 function restBlock(){
   const r=P.rest, sel=uiFlag.sel;
   if(!sel) return `<div class="mrow"><span>每週休息日：<b>${dayNames(r.days)}</b>${r.next?`<br><span class="note">下週一起改為：${dayNames(r.next.days)}</span>`:''}</span><button class="btn ghost small" data-a="rest-edit">修改</button></div>`;
-  return `<div class="stack" style="padding:14px var(--pad)"><p>選 2 天當休息日：</p>
+  return `<div class="stack restbox"><p>選 2 天當休息日：</p>
     <div class="days">${[1,2,3,4,5,6,0].map(d=>`<button type="button" class="${sel.includes(d)?'on':''}" data-a="rd" data-d="${d}" aria-pressed="${sel.includes(d)}">${WD[d]}</button>`).join('')}</div>
     <p class="note">修改會從下週一開始生效。休息日不用背，連續天數也不會中斷。</p>
     <div class="row"><button class="btn small" data-a="rest-save" ${sel.length===2?'':'disabled'}>儲存</button><button class="btn ghost small" data-a="rest-cancel">取消</button></div></div>`;
@@ -1264,8 +1267,8 @@ function viewMe(){
   const sc=streakCount();
   const tile=(a,cls,ic,txt)=>`<button data-a="${a}"><span class="tile ${cls}">${ic}</span>${txt}</button>`;
   return `<div class="wrap fluid"><div class="g2 me"><div class="col">
-    <div class="me-hero">${IC.avatar}<div class="me-name">${esc(P.nick)}</div>${P.code?`<div class="note">代碼：${esc(P.code)}</div>`:''}
-      <button class="pill-s" style="border:0;font:inherit;font-weight:700;cursor:pointer;margin-top:6px;min-height:36px;padding:6px 14px" data-a="cal">打卡 ${sc} 天 ›</button></div>
+    <div class="me-hero">${IC.avatar}<h1 class="me-name">${esc(P.nick)}</h1>${P.code?`<div class="note">代碼：${esc(P.code)}</div>`:''}
+      <button class="pill-s" style="border:0;font:inherit;font-weight:700;cursor:pointer;margin-top:8px" data-a="cal">打卡 ${sc} 天 ›</button></div>
     <div class="card"><div class="sc">${tile('books','t1',IC.book,'單字本')}${tile('browse','t2',IC.list,'功課單字')}${tile('cal','t3',IC.cal,'打卡日曆')}${tile('report','t4',IC.send,'回報老師')}</div></div></div>
     <div class="col">${trailCard()}<div class="card menu">
       <div class="mrow"><span>顯示模式</span>${themeSeg()}</div>
@@ -1321,10 +1324,10 @@ function viewCal(){
       ${lg&&lg.tot?`<p class="note">新字 ${lg.nw}・複習 ${lg.rv}・答對 ${lg.ok}/${lg.tot}</p>`:st==='fut'?'':'<p class="note">這天沒有背誦紀錄。</p>'}</div>`;
   }
   return `<div class="wrap fluid" ${uiFlag.cd?'style="padding-bottom:110px"':''}>${backBtn()}
-    <div class="calhead"><div class="bignum">${sc}<small>天</small></div><span class="note">連續打卡</span></div>
+    <div class="calhead"><h1 class="sr">打卡日曆</h1><div class="bignum">${sc}<small>天</small></div><span class="note">連續打卡</span></div>
     <div class="wk wk-top">${WD.map(x=>`<span>${x}</span>`).join('')}</div>
     <div class="g2 months">${months.join('')}</div>
-    <p class="note" style="text-align:center">深綠：完成　淺綠：練習了一部分　休：休息日。點日期看當天紀錄。</p>
+    <p class="note" style="text-align:center">深色：完成　淺色：練習了一部分　休：休息日。點日期看當天紀錄。</p>
   </div>${detail}`;
 }
 
@@ -1332,7 +1335,7 @@ function viewCal(){
 function viewSession(){
   const e=S.queue[0], it=itemOf(e.id), q=S.q;
   const done=S.total-S.firstLeft, pct=Math.round(done/S.total*100);
-  const head=`<div class="stack qhead" style="gap:8px">
+  const head=`<div class="stack qhead" style="gap:8px"><h1 class="sr">單字測驗</h1>
     <div class="row between"><button class="btn ghost small" data-a="${S.scope?'open-set':'home'}" data-id="${S.scope||''}">離開</button>${(S.combo||0)>=3?`<span class="combo">${S.combo}<small>連對</small></span>`:''}<span class="note">${done}／${S.total}${S.practice?'・加強練習':''}</span></div>
     <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>`;
   if(S.phase==='intro'){
@@ -1342,7 +1345,7 @@ function viewSession(){
   const fb=S.phase==='fb', right=fb&&S.last.correct;
   let body='';
   if(q.type==='en2zh'){
-    body=`<div class="card idx stack"><div class="row between"><div class="stack" style="gap:6px;min-width:0"><div class="word">${esc(it.w)}</div>${it.kk?`<div class="kk">[${esc(it.kk)}]</div>`:''}</div>${spkBtn(it.w)}</div>
+    body=`<div class="card idx stack"><div class="row between"><div class="stack" style="gap:8px;min-width:0"><div class="word">${esc(it.w)}</div>${it.kk?`<div class="kk">[${esc(it.kk)}]</div>`:''}</div>${spkBtn(it.w)}</div>
       <div class="row">${posTag(it)}<span class="note">選出正確的中文</span></div></div>`+optsHTML(q,fb);
   }else if(q.type==='zh2en'){
     body=`<div class="card idx stack"><div class="zh" style="font-size:1.5rem">${esc(it.zh)}</div><div class="row">${posTag(it)}<span class="note">選出正確的英文</span></div></div>`+optsHTML(q,fb);
@@ -1476,7 +1479,7 @@ function viewSet(){
         <span class="row" style="flex:none"><span class="tag ${sg}">${STAGE_ZH[sg]}</span>
         ${ro?'':`<button class="btn ghost small" data-a="delword" data-id="${it.id}" aria-label="刪除 ${esc(it.w)}">${conf?'確定刪除':'刪除'}</button>`}</span></div></div>`;
     })}
-    ${ro?'':`<details class="card" data-cfg ${(uiFlag.delset||uiFlag.cfg)?'open':''}><summary><b>單字本設定</b></summary><div class="stack" style="margin-top:10px">
+    ${ro?'':`<details class="card" data-cfg ${(uiFlag.delset||uiFlag.cfg)?'open':''}><summary><b>單字本設定</b></summary><div class="stack" style="margin-top:12px">
       <form class="row" data-form="rename"><input type="text" id="rn" name="rn" value="${esc(s.name)}" maxlength="20" style="flex:1 1 160px" aria-label="單字本名稱"><button class="btn ghost small" type="submit">改名</button></form>
       ${uiFlag.delset?`<div class="row"><span class="note">刪除「${esc(s.name)}」和裡面的 ${n} 個字？</span><button class="btn small" data-a="delset-yes" data-id="${s.id}">確定刪除</button><button class="btn ghost small" data-a="delset-no">取消</button></div>`
         :`<button class="btn ghost small" style="align-self:flex-start" data-a="delset">刪除這本單字本</button>`}
@@ -1492,7 +1495,7 @@ function viewFlip(){
   const s=deck?{id:'',items:deck}:findSet(uiFlag.setId);
   if(!s||!s.items.length){ view='home'; return viewHome() }
   const i=clamp(uiFlag.fi||0,0,s.items.length-1), it=s.items[i], back=!!uiFlag.ff;
-  return `<div class="wrap"><div class="row between">${deck?'<button class="btn ghost small" data-a="home">返回</button>':`<button class="btn ghost small" data-a="open-set" data-id="${s.id}">返回</button>`}<span class="note">${deck?'今日單字・':''}${i+1}／${s.items.length}</span></div>
+  return `<div class="wrap"><h1 class="sr">翻單字卡</h1><div class="row between">${deck?'<button class="btn ghost small" data-a="home">返回</button>':`<button class="btn ghost small" data-a="open-set" data-id="${s.id}">返回</button>`}<span class="note">${deck?'今日單字・':''}${i+1}／${s.items.length}</span></div>
     <div class="bar" aria-hidden="true"><i style="width:${Math.round((i+1)/s.items.length*100)}%"></i></div>
     <div class="deck ${i===s.items.length-1?'last':''}"><button class="card idx flipcard ${back?'flipped':''}" data-a="flipcard" aria-label="${esc(back?it.zh:it.w)}，點一下翻面"><span class="fc-in">
       <span class="fc-face fc-front" aria-hidden="${back}"><span class="word">${esc(it.w)}</span>${it.kk?`<span class="kk">[${esc(it.kk)}]</span>`:''}<span class="note">點一下翻面，左右滑換張</span></span>
@@ -1519,7 +1522,7 @@ function browseGroups(){
 function browseList(){
   const q=(uiFlag.q||'').trim().toLowerCase(), st=uiFlag.st||'';
   const gs=browseGroups().map(g=>({s:g.s,items:g.items.filter(it=>(!st||stage(P.cards[it.id])===st)&&(!q||it.w.toLowerCase().includes(q)||String(it.zh).toLowerCase().includes(q)))})).filter(g=>g.items.length)
-    .map(g=>({items:g.items,cls:'list grid2',head:`<h2 style="font-size:1.1rem;margin:14px 0 0">${esc(g.s.name)} <span class="note">${g.items.length} 個字</span></h2>`}));
+    .map(g=>({items:g.items,cls:'list grid2',head:`<h2 style="font-size:1.1rem;margin:16px 0 0">${esc(g.s.name)} <span class="note">${g.items.length} 個字</span></h2>`}));
   return gs.length?listHTML(gs,browseRow):(LIST=null,`<p class="lead" role="status">${q||st?'沒有符合的單字。':'老師還沒有出功課，這裡會列出功課裡的單字。'}</p>`);
 }
 function viewBrowse(){
@@ -1566,7 +1569,7 @@ function buildDoc(){
   const data=JSON.stringify(OFF).replace(/</g,'\\u003c');
   return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+RESET_CSS+'</style></head><body>\n'
     +'<title>每日單字</title>\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="claude:viewport-fit-sides" content="cover">\n'
-    +'<style id="appcss">'+css+'</style>\n<div id="app"></div>\n'
+    +'<style id="appcss">'+css+'</style>\n<main id="app"></main>\n'
     +'<script type="application/json" id="offdata">'+data+'</'+'script>\n<script id="appjs">'+js+'</'+'script>\n</body></html>';
 }
 function linkUrls(lk){
@@ -1643,8 +1646,8 @@ function pubCard(){
     ${uiFlag.exp?`<textarea readonly id="exp" aria-label="單字本資料">${esc(JSON.stringify(OFF))}</textarea><p class="note">無法直接發布時，把這段資料貼給 Claude，請它更新網頁。</p>`:''}</div>`;
 }
 function officialAdmin(){
-  const rows=OFF.sets.map(s=>`<div class="row between" style="border-bottom:1px solid var(--line);padding:.4em 0"><span><b>${esc(s.name)}</b> <span class="note">${s.items.length} 個字・${s.hidden?'不公開（只用來出功課）':'學生看得到'}</span></span><button class="btn ghost small" data-a="tset-open" data-id="${s.id}">編輯</button></div>`).join('');
-  return `<details class="card" data-offs ${uiFlag.offOpen===false?'':'open'}><summary><b style="font-size:1.1rem">官方單字本</b> <span class="note">${OFF.sets.length} 本</span></summary><div class="stack" style="margin-top:10px">
+  const rows=OFF.sets.map(s=>`<div class="row between" style="border-bottom:1px solid var(--line);padding:8px 0"><span><b>${esc(s.name)}</b> <span class="note">${s.items.length} 個字・${s.hidden?'不公開（只用來出功課）':'學生看得到'}</span></span><button class="btn ghost small" data-a="tset-open" data-id="${s.id}">編輯</button></div>`).join('');
+  return `<details class="card" data-offs ${uiFlag.offOpen===false?'':'open'}><summary><b style="font-size:1.1rem">官方單字本</b> <span class="note">${OFF.sets.length} 本</span></summary><div class="stack" style="margin-top:12px">
     <p class="note">這裡建立的單字本，全部學生都會在「選單字本」頁的書桌看到，可以自己挑來背。也可以設成「不公開」，只拿來出功課。</p>
     ${rows?`<div class="offscroll" tabindex="0" role="region" aria-label="單字本清單，可捲動">${rows}</div>`:'<p class="lead">還沒有單字本。</p>'}
     <form class="row" data-form="tnewset"><input type="text" id="tsname" name="tsname" maxlength="30" placeholder="新單字本名稱，例如：國中必備字 1" style="flex:1 1 220px" aria-label="新單字本名稱"><button class="btn small" type="submit">新增</button></form></div></details>`;
@@ -1652,7 +1655,7 @@ function officialAdmin(){
 function hwAdmin(rows){
   const codes=[...new Set(rows.map(r=>r.c).filter(Boolean).concat(Object.keys(OFF.hw).filter(k=>k!=='*')))];
   const keys=Object.keys(OFF.hw).sort((a,b)=>a==='*'?-1:b==='*'?1:a.localeCompare(b));
-  const list=keys.map(k=>`<div class="stack" style="gap:6px"><b>${k==='*'?'全部學生':esc(k)}</b>${OFF.hw[k].map(h=>{ const s=OFF.sets.find(x=>x.id===h.set);
+  const list=keys.map(k=>`<div class="stack" style="gap:8px"><b>${k==='*'?'全部學生':esc(k)}</b>${OFF.hw[k].map(h=>{ const s=OFF.sets.find(x=>x.id===h.set);
     return `<div class="row between"><span>${s?esc(s.name)+` <span class="note">${s.items.length} 個字</span>`:'（單字本已刪除）'}</span><button class="btn ghost small" data-a="hwdel" data-code="${esc(k)}" data-id="${h.id}">取消</button></div>` }).join('')}</div>`).join('');
   return `<div class="card stack"><h2>出功課</h2>
     <p class="note">輸入學生代碼（專屬連結裡 kid- 或 teen- 後面那段），選一本單字本，那位學生發布後就會有每日任務（新字＋複習）。代碼輸入 * 代表全部學生。沒有指派功課的學生，一進去沒有一定要背的字。</p>
@@ -1694,7 +1697,7 @@ function viewTSet(){
       ${s.items.map(it=>`<tr><td><b>${esc(it.w)}</b></td><td>${esc(it.pos||'')}</td><td>${esc(it.zh)}</td><td>${it.kk?'['+esc(it.kk)+'] ':''}${it.kkCheck?'<span class="flag">待確認</span>':''}</td><td>${esc(it.ex||'')}${it.exzh?`<br><span class="note">${esc(it.exzh)}</span>`:''}</td>
         <td><button class="btn ghost small" data-a="tdelword" data-id="${it.id}" aria-label="刪除 ${esc(it.w)}">${uiFlag.delw===it.id?'確定刪除':'刪除'}</button></td></tr>`).join('')||'<tr><td colspan="6" class="note">還沒有單字。</td></tr>'}
     </tbody></table></div></div></div>
-    <div class="t-l"><details class="card" data-cfg ${(uiFlag.delset||uiFlag.cfg)?'open':''}><summary><b>單字本設定</b></summary><div class="stack" style="margin-top:10px">
+    <div class="t-l"><details class="card" data-cfg ${(uiFlag.delset||uiFlag.cfg)?'open':''}><summary><b>單字本設定</b></summary><div class="stack" style="margin-top:12px">
       <form class="row" data-form="trename"><input type="text" id="trn" name="trn" value="${esc(s.name)}" maxlength="30" style="flex:1 1 220px" aria-label="單字本名稱"><button class="btn ghost small" type="submit">改名</button></form>
       <div class="row"><button class="btn ghost small" data-a="thide">${s.hidden?'改成公開（學生看得到）':'改成不公開（只用來出功課）'}</button></div>
       ${uiFlag.delset?`<div class="row"><span class="note">刪除「${esc(s.name)}」和裡面的 ${s.items.length} 個字？已指派的功課也會一併取消。</span><button class="btn small" data-a="tdelset-yes">確定刪除</button><button class="btn ghost small" data-a="tdelset-no">取消</button></div>`
@@ -1804,7 +1807,7 @@ function viewTeacher(){
       ${rows.map(r=>`<tr><td>${(cloud&&r.c)?`<button class="linkbtn" data-a="tdet" data-c="${esc(r.c)}">${esc(r.name||r.n)}</button>`:esc(r.name||r.n)}${r.name&&r.name!==r.n?` <span class="note">暱稱 ${esc(r.n)}</span>`:''}${r.c?` <span class="note">${esc(r.c)}</span>`:''}</td><td>${r.d===t?'今天':esc(mmdd(r.d))}</td><td class="num">${r.nw}</td><td class="num">${r.rv}</td><td class="num">${r.ok}/${r.tot}</td><td class="num">${r.d===t?((r.xn||0)||(r.xr||0)?`新 ${r.xn||0}・複 ${r.xr||0}`:'0'):'—'}</td><td class="num">${r.d===t?((r.tn||0)?`${r.tk||0}/${r.tn}`:'0'):'—'}</td><td class="num">${r.st} 天</td><td class="num">${r.kn}/${r.hn!=null?r.hn:'—'}</td><td>${r.rd?esc(dayNames(r.rd)):'—'}</td><td class="num">${r.uc||0}</td><td>${r.d!==t?((r.rd||[]).includes(wdayOf(t))?'今天休息':'<span class="flag">今天未回報</span>'):(r.dn?'完成':((r.rd||[]).includes(wdayOf(t))?'今天休息':(r.hn===0?'沒有功課':'未完成')))}</td></tr>`).join('')}
     </tbody></table></div>`:'<p class="lead">還沒有回報。</p>'}
     ${weak.length?`<div><h2>最常答錯</h2><p>${weak.map(([id,n])=>`<b>${esc(BYID[id].w)}</b> <span class="note">${esc(BYID[id].pos||'')}・${n} 人</span>`).join('　')}</p></div>`:''}
-    ${rows.some(r=>r.uc)?`<div><h2>學生自建的單字（最近新增）</h2><div class="stack" style="gap:6px;margin-top:6px">${rows.filter(r=>r.uc).map(r=>`<details><summary><b>${esc(r.n)}</b> <span class="note">${r.uc} 個・${r.us} 本</span></summary><p class="note" style="margin-top:6px">${(r.un||[]).map(x=>esc(x[0])+' '+esc(x[1])).join('、')}</p></details>`).join('')}</div></div>`:''}
+    ${rows.some(r=>r.uc)?`<div><h2>學生自建的單字（最近新增）</h2><div class="stack" style="gap:8px;margin-top:8px">${rows.filter(r=>r.uc).map(r=>`<details><summary><b>${esc(r.n)}</b> <span class="note">${r.uc} 個・${r.us} 本</span></summary><p class="note" style="margin-top:6px">${(r.un||[]).map(x=>esc(x[0])+' '+esc(x[1])).join('、')}</p></details>`).join('')}</div></div>`:''}
     ${rows.length?`<div>${uiFlag.clr?`<span class="note">清空所有回報？</span> <button class="btn small" data-a="clr-yes">確定</button> <button class="btn ghost small" data-a="clr-no">取消</button>`:'<button class="btn ghost small" data-a="clr">清空回報</button>'}</div>`:''}
   </div>
   <div class="card stack"><h2>學生專屬連結</h2>
