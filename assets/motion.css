@@ -12,7 +12,7 @@ html[data-still] #app *, html[data-still] #app *::before, html[data-still] #app 
 .hm-sky{ position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none }
 .hm-fig::before{ z-index:-1 }
 .hm .hm-fig{ background-image:none }
-@media (min-width:900px) and (hover:hover){
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){
   .hm-stage{ --flip:1; --imgflip:scaleX(-1) }
   .hm .hm-fig::after{ content:none }
   .hm-sky{ width:calc(100% - var(--hm-right)) }
@@ -47,7 +47,7 @@ html[data-still] #app *, html[data-still] #app *::before, html[data-still] #app 
 .tabbar .in button[aria-current=page] span{ border-bottom-color:transparent }
 .tabbar .in button[aria-current=page]{ border-bottom-color:transparent }
 .tabmark{ position:absolute; left:50%; bottom:8px; width:26px; margin-left:-13px; height:2px; background:var(--accent); pointer-events:none }
-@media (min-width:900px) and (hover:hover){ .tabmark{ left:0; width:100%; margin:0; bottom:-1px; height:1.5px } }
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){ .tabmark{ left:0; width:100%; margin:0; bottom:-1px; height:1.5px } }
 
 /* ---- 按鈕手感 ---- */
 .fx #app :is(.btn,.opt,.spk,.back,.hm-start,.hm-go-btn,.chips button,.stepper button,.sc button,.cd,.hmc,.iconbtn,.pill-s){ transition:transform .18s var(--e-out),background-color .18s,border-color .18s,box-shadow .25s,opacity .2s }
@@ -134,7 +134,7 @@ html[data-speaking] .spk::before{ animation:wave 1.15s ease-out infinite } html[
 
 /* ---- 單字表：搜尋、篩選、分段載入 ---- */
 .finder{ display:flex; flex-direction:column; gap:12px; position:sticky; top:0; z-index:5; background:var(--bg); padding:10px 0 12px; border-bottom:1px solid var(--line) }
-@media (min-width:900px) and (hover:hover){ .hasnav .finder{ top:76px } }
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){ .hasnav .finder{ top:76px } }
 .finder .chips{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none } .finder .chips button{ flex:none } .finder .chips small{ opacity:.75; margin-left:3px; font-variant-numeric:tabular-nums }
 .mix{ display:flex; height:6px; gap:2px; background:none } .mix i{ display:block; min-width:0; background:var(--line2); transform-origin:0 50% } .mix .k{ background:var(--good) } .mix .l{ background:var(--accent) }
 .item{ content-visibility:auto; contain-intrinsic-size:auto 78px }
@@ -162,7 +162,7 @@ mark{ background:var(--accent-soft); color:inherit; padding:0 1px }
 .loader p{ font:1.1rem var(--serif); letter-spacing:.12em; color:var(--muted) }
 #app h1:focus{ outline:none }
 /* 春天橫圖的櫻花枝會落在標題後面，墊一層淡底讓字清楚 */
-@media (min-width:900px) and (hover:hover){ .hm-fig:has([data-season=spring]) .hm-cover{ background:radial-gradient(closest-side,color-mix(in srgb,var(--spring-veil,#FBEBCB) 78%,transparent),transparent) -40px -46px/560px 260px no-repeat } }
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){ .hm-fig:has([data-season=spring]) .hm-cover{ background:radial-gradient(closest-side,color-mix(in srgb,var(--spring-veil,#FBEBCB) 78%,transparent),transparent) -40px -46px/560px 260px no-repeat } }
 :root[data-theme=dark]{ --spring-veil:#223358 }
 @media (prefers-color-scheme:dark){ :root:not([data-theme=light]){ --spring-veil:#223358 } }
 #app [hidden]{ display:none!important }

@@ -12,7 +12,7 @@ body{ font-size:1rem } :root[data-level=kid] body{ font-size:1.1875rem }
   body{ padding-left:max(24px,env(safe-area-inset-left,0px)); padding-right:max(24px,env(safe-area-inset-right,0px)) }
   .pvbar{ margin-inline:-24px }
 }
-@media (min-width:900px) and (hover:hover){
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){
   body.hasnav{ padding-left:32px; padding-right:32px } body.hasnav .pvbar{ margin-inline:-32px }
   .caldetail{ left:32px; right:32px }
 }
@@ -38,7 +38,7 @@ body{ font-size:1rem } :root[data-level=kid] body{ font-size:1.1875rem }
 #app:is([data-page=parent],[data-page=teacher]) .card{ padding:var(--pad) }
 #app[data-page=teacher] .kpis>div{ padding:16px }
 .wrap input:not(#ans),.wrap select{ padding:8px 12px }
-@media (min-width:900px) and (hover:hover){ .g2{ gap:24px } .g2.desk{ gap:16px } .g2.months{ gap:16px 48px } .g2.tmain,.g2.tset{ gap:24px } }
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){ .g2{ gap:24px } .g2.desk{ gap:16px } .g2.months{ gap:16px 48px } .g2.tmain,.g2.tset{ gap:24px } }
 @media (max-width:480px){
   .wrap .btn{ padding-inline:16px } .wrap .btn.small{ padding-inline:12px } .hm-links button{ gap:8px }
 }
@@ -77,12 +77,13 @@ details>summary{ min-height:var(--tap); line-height:24px; padding-block:12px; ma
 /* 星期：窄螢幕排成兩列，才按得準 */
 .wrap .days{ gap:8px } .wrap .days :is(span,button){ min-height:var(--tap) }
 @media (max-width:519px){ .wrap .days{ grid-template-columns:repeat(4,minmax(0,1fr)) } }
+@media (min-width:840px) and (max-width:1023px){ #app[data-page=me] .days{ grid-template-columns:repeat(4,minmax(0,1fr)) } }
 /* 日曆：格子看起來一樣大，按得到的範圍往外多一圈 */
 .wrap .cd{ position:relative } .cd::before{ content:""; position:absolute; inset:-4px } .wrap .cal{ row-gap:8px }
 /* 老師頁的年曆：一排少放一個月，換每格 48px */
 #app[data-page=teacher] .ymon{ grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:24px }
 .hmg{ gap:4px } .hmc{ position:relative } .hmc[data-a]::before{ content:""; position:absolute; inset:-4px }
-@media (min-width:900px) and (hover:hover){ .tabbar .in button{ min-height:var(--tap); min-width:64px } }
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){ .tabbar .in button{ min-height:var(--tap); min-width:64px } }
 
 /* ---- 最小字級 12px，小字不再靠很寬的字距撐開 ---- */
 .hm-kicker,.hm-sub,.hm-head small,.hm-nums small,.hm-prog small,.hm-opt,.hm-ln,.hm>.hm-links .hm-ln,.hmg .wh,.trail span,.ring small,.combo small{ font-size:.75rem }
@@ -93,14 +94,14 @@ details>summary{ min-height:var(--tap); line-height:24px; padding-block:12px; ma
 .trail span{ white-space:nowrap; gap:4px } .trail{ gap:4px }
 .pos,.tag,.flag{ font-size:.75rem; line-height:1rem; padding:4px 8px }
 .tabbar button{ font-size:.75rem; letter-spacing:2px }
-@media (min-width:900px) and (hover:hover){ .tabbar .in button{ font-size:.875rem } }
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){ .tabbar .in button{ font-size:.875rem } }
 .note,.wrap .btn.small,.themeseg button,.chips button,textarea+.note{ font-size:.875rem }
 .chips small{ font-size:.75rem } .finder .chips small{ opacity:1 }
 /* 輸入框小於 16px 時 iPhone 會自動放大整頁 */
 .wrap textarea{ font-size:1rem; padding:12px }
 
 /* ---- 內容放得下 ---- */
-@media (min-width:900px) and (hover:hover){ .hm>.hm-links .hm-ln{ letter-spacing:0; display:block; overflow:visible } }
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){ .hm>.hm-links .hm-ln{ letter-spacing:0; display:block; overflow:visible } }
 .recap .note{ white-space:normal; overflow:visible; line-height:1.5 }
 .recap li{ align-items:center } .recap b{ max-width:55% }
 #app[data-page=teacher] .kpis b{ font-size:clamp(1.25rem,6vw,2.2rem); overflow-wrap:normal }
@@ -114,7 +115,7 @@ details>summary{ min-height:var(--tap); line-height:24px; padding-block:12px; ma
 /* ---- 瀏覽器字級調大（最多 200%）時：可以換行、長高，不重疊也不撐破 ---- */
 .hm-head h2{ font-size:1.125rem } .hm-status{ font-size:1rem } .hm-daily .hm-lt{ font-size:.9375rem }
 @media (min-width:761px){ .hm-head h2{ font-size:1.3125rem } }
-@media (min-width:900px) and (hover:hover){ .hm>.hm-head h2{ font-size:1.1875rem } .hm>.hm-status{ font-size:.9375rem } }
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){ .hm>.hm-head h2{ font-size:1.1875rem } .hm>.hm-status{ font-size:.9375rem } }
 /* 封面圖和小圖表上的字位置固定，只放大到放得下為止 */
 .hm-prog small{ font-size:12px } .hm-kicker,.hm-sub{ font-size:clamp(12px,.75rem,16px) }
 .cover{ font-size:clamp(12px,.78rem,13px) } .trail span,.ring small{ font-size:clamp(12px,.75rem,13px) } .ring b{ font-size:clamp(1.25rem,1.7rem,30px) }
@@ -132,3 +133,10 @@ details>summary{ min-height:var(--tap); line-height:24px; padding-block:12px; ma
 .trail span{ align-items:center } .trail i{ align-self:stretch } .trail span:first-child{ align-items:flex-end }
 /* 老師頁表格的數字不從中間斷行，放不下就左右捲 */
 #app[data-page=teacher] td.num{ white-space:nowrap }
+
+/* ---- 小尺寸的細襯線字加粗一點 ----
+   Cormorant 只有一種粗細，瀏覽器硬加粗會糊，改用同色細邊把筆畫補粗；字形和配色不變。 */
+.hm-links button::before,.wrap .opt::before{ font-size:1.375rem; line-height:1; -webkit-text-stroke:.5px currentColor }
+.wrap .ex .en,.recap b,.hm-prog,.combo,.stepper b,.fc-back .w2,.item>button>span>b:first-child,#app[data-page=teacher] .t-r td:first-child{ -webkit-text-stroke:.3px currentColor }
+.hm-prog small,.combo small,:root[data-level=kid] .wrap .ex .en{ -webkit-text-stroke:0 }
+.hm-opt{ white-space:nowrap; display:inline-block }

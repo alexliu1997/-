@@ -232,14 +232,14 @@ td.num{ font-variant-numeric:tabular-nums }
 .cd.done{ background:var(--grad); color:var(--btn-ink) }
 .cd.istoday{ border-color:var(--muted) }
 .cd.sel{ border-color:var(--accent) }
-/* ---- 電腦版(螢幕寬 900px 以上)：左側選單、橫向排版。手機維持單欄 ---- */
+/* ---- 電腦和橫放平板(寬 840px 以上)：頂端選單、兩欄排版。手機、直放平板、橫放手機(高度不到 480px)維持單欄 ---- */
 .g2,.col{ display:flex; flex-direction:column; gap:14px; min-width:0 }
 .wk-m{ display:none }
 .mblock{ display:flex; flex-direction:column; gap:14px; min-width:0 }
 .tabbar.desk-only{ display:none }
 .caldetail{ position:fixed; left:max(16px,env(safe-area-inset-left,0px)); right:max(16px,env(safe-area-inset-right,0px)); bottom:calc(16px + env(safe-area-inset-bottom,0px));
   max-width:528px; margin:0 auto; z-index:10; box-shadow:0 8px 28px rgba(0,0,0,.25); gap:6px }
-@media (min-width:900px) and (hover:hover){
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){
   body.hasnav{ padding-left:calc(232px + 36px); padding-right:36px }
   body.hasnav.deco::after{ left:calc(232px + 36px) }
   body.hastab{ padding-bottom:48px }
@@ -355,7 +355,7 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
   .hm-nums b{ font-size:44px }
   .hm-head h2{ font-size:21px }
 }
-@media (min-width:900px) and (hover:hover){
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){
   body.hasnav{ padding-left:36px; padding-right:36px; padding-top:calc(76px + 28px) }
   body.hastab{ padding-bottom:48px }
   .hm-mast{ display:none }
@@ -374,7 +374,7 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 
 /* 預覽版提示列（只在測試網址出現） */
 .pvbar{ position:relative; z-index:30; margin:-20px -16px 16px; padding:8px 16px; background:#EFE9DC; color:#745933; border-bottom:1px dashed #B9B4A8; font:12px var(--ui); letter-spacing:1px; text-align:center }
-@media (min-width:900px) and (hover:hover){ body.hasnav .pvbar{ margin:-28px -36px 20px } }
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){ body.hasnav .pvbar{ margin:-28px -36px 20px } }
 @media (prefers-reduced-motion: reduce){ .hm-start{ transition:none } }
 
 /* Daily Word · interior typography and reading modes */
@@ -528,12 +528,12 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 .ymon .ml{font:500 1.24rem var(--serif);border-bottom:1px solid var(--line2);padding-bottom:8px}
 .hmg .hmc{font-size:.8rem;border-radius:2px}
 .hmg .hmc.has{color:var(--fg);background-image:linear-gradient(color-mix(in srgb,var(--surface) 45%,transparent),color-mix(in srgb,var(--surface) 45%,transparent))!important}
-@media(max-width:960px){#app[data-page=teacher] :is(.g2.tmain,.g2.tset),#app[data-page=parent] .g2.par{display:flex;flex-direction:column;align-items:stretch}}
+@media(max-width:839px){#app[data-page=teacher] :is(.g2.tmain,.g2.tset),#app[data-page=parent] .g2.par{display:flex;flex-direction:column;align-items:stretch}}
 @media(max-width:520px){.family-week{gap:2px}.family-week .note{font-size:10px}.edition strong{font-size:28px}.edition small{font-size:10px;letter-spacing:.14em}#app[data-page=teacher] .two{grid-template-columns:minmax(0,1fr)}.par .nums b{font-size:22px}.par .nums span{font-size:12px}.desk-summary span{font-size:12px}}
 
-/* 電腦版首頁：封面圖鋪滿整排，右邊今日任務疊一層半透明底在圖上，一個畫面放得下（只在有滑鼠的寬螢幕生效，手機和平板不變）
+/* 電腦版首頁：封面圖鋪滿整排，右邊今日任務疊一層半透明底在圖上，一個畫面放得下（840px 以上生效，手機和直放平板不變）
    --hm-right 是右邊面板的寬度 */
-@media (min-width:900px) and (hover:hover){
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){
   body.hastab:has(.hm){ padding-bottom:24px }
   .hm{ --hm-right:clamp(360px,38%,560px); display:grid; grid-template-columns:minmax(0,1fr) var(--hm-right); grid-template-rows:auto auto auto auto 1fr auto;
        min-height:max(440px, calc(100svh - 128px)) }
@@ -572,8 +572,8 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 .hm-go{ display:none }
 </style>
 <link rel="stylesheet" href="assets/seasons.css">
-<link rel="stylesheet" href="assets/motion.css?v=1">
-<link rel="stylesheet" href="assets/layout.css?v=1">
+<link rel="stylesheet" href="assets/motion.css?v=2">
+<link rel="stylesheet" href="assets/layout.css?v=2">
 
 <main id="app"></main>
 
