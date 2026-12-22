@@ -4,6 +4,10 @@
 <title>每日單字</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#FAF8F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141F21" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23F3E2BF'/%3E%3Ccircle cx='43' cy='22' r='8' fill='%23C9743D'/%3E%3Cpath d='M0 50 20 26l9 10 8-8 27 26v10H0z' fill='%23203F39'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preload" href="assets/fonts/book.woff" as="font" type="font/woff" crossorigin>
 <style id="appcss">
 /* 2026-12 改版第一階段：米白底、細線、襯線大標題（依 ChatGPT 設計稿）。
@@ -566,10 +570,12 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 .hm-go{ display:none }
 </style>
 <link rel="stylesheet" href="assets/seasons.css">
+<link rel="stylesheet" href="assets/motion.css?v=1">
 
 <div id="app"></div>
 
-<script src="assets/cover-art.js?v=seasons1"></script>
+<script src="assets/motion.js?v=1"></script>
+<script src="assets/cover-art.js?v=motion1"></script>
 <script id="appjs">
 (function(){
 'use strict';
@@ -610,12 +616,17 @@ function save(k,v){ k=SPFX+k; mem[k]=v; try{ localStorage.setItem(k,JSON.stringi
 /* ---------- 夜間模式：auto 跟著系統，light / dark 手動指定；每個裝置各自記住 ---------- */
 const THKEY='vocab-theme-v1';
 function themePref(){ const v=load(THKEY); return v==='light'||v==='dark'?v:'auto' }
-function applyTheme(){ const v=themePref(), r=document.documentElement; if(v==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme',v) }
+function applyTheme(){ const v=themePref(), r=document.documentElement; if(v==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme',v);
+  document.querySelectorAll('meta[name=theme-color]').forEach((m,i)=>{ m.content=(v==='auto'?i===1:v==='dark')?'#141F21':'#FAF8F2' }) }
 function themeSeg(){
   const cur=themePref();
   return `<span class="themeseg" role="group" aria-label="顯示模式">${[['auto','自動'],['light','淺色'],['dark','夜間']].map(([v,t])=>`<button type="button" data-a="theme" data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('')}</span>`;
 }
 applyTheme();
+/* 動畫與音效的開關：只存在這台裝置，不放進學習紀錄。動畫本身在 assets/motion.js，沒載入時全部略過 */
+const FX=window.DWFX||null;
+const fxPref=()=>load('vocab-motion')!=='off', sfxPref=()=>load('vocab-sfx')==='on';
+if(FX) FX.config({motion:fxPref(),sfx:sfxPref()});
 
 /* ---------- 日期 ---------- */
 function pad(n){ return String(n).padStart(2,'0') }
@@ -746,7 +757,7 @@ function fixP(){
 }
 function saveP(){ P.ts=Date.now(); save(PKEY,P); schedulePush() }
 /* ---------- 雲端 (Google 試算表) ---------- */
-let pushT=null, LASTO=null, booting=false;
+let pushT=null, LASTO=null, booting=false, dataState='idle';   // dataState：單字本資料 idle／loading／ok／err
 function netFetch(url,opt,ms){ const c=new AbortController(), tm=setTimeout(()=>c.abort(),ms||10000); return fetch(url,Object.assign({signal:c.signal},opt||{})).then(r=>r.json()).finally(()=>clearTimeout(tm)) }
 const jget=(q,ms)=>netFetch(API_URL+'?'+q,null,ms);
 const jpost=(b,ms)=>(PREVIEW&&CLOUD_WRITES.includes(b.action))?Promise.resolve({ok:false,error:'預覽版不會寫入雲端'}):netFetch(API_URL,{method:'POST',body:JSON.stringify(b)},ms);
@@ -778,7 +789,7 @@ async function pullProfile(){
   if(r&&r.json&&(!P||r.ts>(P.ts||0))){ P=JSON.parse(r.json); P.code=l.code; P.level=l.level; fixP(); save(PKEY,P) }
 }
 async function cloudLoadData(){
-  const d=normData(await jget('action=data',SLOW_LOAD)); if(!d) return;
+  const d=normData(await jget('action=data',SLOW_LOAD)); if(!d) throw new Error('nodata');
   if(JSON.stringify(d)!==JSON.stringify(EMBED)){ EMBED=d; save(DKEY,d) }
   if(T.draft&&JSON.stringify(T.draft)===JSON.stringify(EMBED)){ delete T.draft; delete T.draftBase; save(TKEY,T) }
   loadOff();
@@ -795,13 +806,15 @@ function boot(){
   if(parentCode()){ loadParent().then(render); render(); return }
   if(!cloud){ render(); return }
   const c=load(DKEY); if(normData(c)){ EMBED=c; loadOff() }
-  const l=linkInfo(); booting=!!l&&!P;
+  const l=linkInfo(); booting=!!l&&!P; dataState='loading';
   render();
-  const jobs=[cloudLoadData()];
+  const jobs=[cloudLoadData().then(()=>{ dataState='ok' },()=>{ dataState='err' })];
   if(l) jobs.push(pullProfile());
   if(location.hash==='#teacher'&&T.secret) jobs.push(fetchReports().then(m=>{ uiFlag.msg=m }));
-  Promise.all(jobs.map(p=>p.catch(()=>{}))).then(()=>{ booting=false; if(P&&P.code){ pushReport(); flushAnswers() } if(!(S&&view==='session')) render() });
+  Promise.all(jobs.map(p=>p.catch(()=>{}))).then(()=>{ booting=false; if(P&&P.code){ pushReport(); flushAnswers() } if(!(S&&view==='session')&&!typing()) render() });
 }
+/* 使用者正在輸入時，背景載入完成不要重畫，免得打到一半的字不見 */
+const typing=()=>{ const a=document.activeElement; return !!(a&&app.contains(a)&&a.matches('input[type=text],textarea')&&a.value) };
 loadProfile();
 let S=null;                // 目前的練習 session
 let view='home', uiFlag={};  // uiFlag: 臨時狀態(展開的項目、確認重設…)
@@ -879,8 +892,10 @@ function pickVoice(){
 if(canSpeak){ pickVoice(); try{ speechSynthesis.addEventListener('voiceschanged',pickVoice) }catch(e){} }
 function say(w){
   if(!canSpeak) return;
-  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(w); u.lang='en-US'; if(voice) u.voice=voice; u.rate=LV[lvl()].speed; speechSynthesis.speak(u) }catch(e){}
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(w); u.lang='en-US'; if(voice) u.voice=voice; u.rate=LV[lvl()].speed; u.onstart=()=>talking(1); u.onend=u.onerror=()=>talking(0); speechSynthesis.speak(u) }catch(e){}
 }
+let talkT=0;
+function talking(v){ clearTimeout(talkT); document.documentElement.toggleAttribute('data-speaking',!!v); if(v) talkT=setTimeout(()=>talking(0),5000) }
 /* 自動發音：預設打開，開關只存在這台裝置（不放進學習紀錄，也不上傳） */
 const autoOn=()=>load('vocab-autospeak')!=='off';
 function autoSay(w,ms){ if(canSpeak&&w&&autoOn()) setTimeout(()=>say(w),ms==null?250:ms) }
@@ -988,8 +1003,9 @@ function setEntry(){
 }
 function answer(correct,given){
   const e=S.queue[0], t=todayStr();
-  S.phase='fb'; S.last={correct,given};
+  S.phase='fb'; S.last={correct,given}; S.combo=correct?(S.combo||0)+1:0;   // combo、log 只在這次練習的畫面用，不存檔
   if(e.first){
+    (S.log||(S.log=[])).push({id:e.id,ok:correct});
     S.tot++; if(correct) S.ok++;
     if(!S.practice){
       const lg=S.scope?ulogOf(S.scope,t):logOf(t), g=correct?(e.relearn?2:3):1;   // 卡關字先看過卡才答對，只算「勉強記得」，間隔拉得比較短
@@ -1028,6 +1044,26 @@ function finish(){
 }
 
 /* ---------- 畫面：共用片段 ---------- */
+const loader=t=>`<div class="loader" role="status"><svg viewBox="0 0 88 88" aria-hidden="true"><path d="M44 22C34 15 20 15 10 19v46c10-4 24-4 34 3 10-7 24-7 34-3V19c-10-4-24-4-34 3zv46"/><path class="pg" d="M44 22c9-6 20-7 29-4v44c-9-3-20-2-29 5"/><path class="pg" d="M44 22c9-6 20-7 29-4v44c-9-3-20-2-29 5"/></svg><p>${t}</p></div>`;
+const TICK='<svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 10 18 20 6.5"/></svg>', CROSS='<svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+/* 長清單分段：先畫 120 筆，捲到底再接著畫。幾千字的單字本才不會一次塞進畫面 */
+const CHUNK=120; let LIST=null;
+function listHTML(groups,row){
+  LIST={groups,row,g:0,i:0,n:0,total:groups.reduce((a,g)=>a+g.items.length,0)};
+  let h=''; const want=Math.max(CHUNK,uiFlag.ln||0); while(LIST.n<want&&LIST.g<groups.length) h+=nextChunk();
+  return h+moreBtn();
+}
+function nextChunk(){
+  const L=LIST, g=L.groups[L.g]; if(!g) return '';
+  const part=g.items.slice(L.i,L.i+CHUNK), h=(L.i===0&&g.head?g.head:'')+`<div class="${g.cls||'list'}">${part.map(L.row).join('')}</div>`;
+  L.i+=part.length; L.n+=part.length; if(L.i>=g.items.length){ L.g++; L.i=0 }
+  return h;
+}
+const moreBtn=()=>LIST&&LIST.g<LIST.groups.length?`<button class="btn ghost small more" data-a="more">再顯示一些（還有 ${LIST.total-LIST.n} 個）</button>`:'';
+function showMore(b){ if(!b||!b.isConnected) return; const h=nextChunk(); uiFlag.ln=LIST.n; b.insertAdjacentHTML('beforebegin',h); b.outerHTML=moreBtn(); watchMore() }
+let moreIO=null;
+function watchMore(){ const b=app.querySelector('.more'); if(moreIO) moreIO.disconnect(); if(!b||!('IntersectionObserver' in window)) return; moreIO=new IntersectionObserver(e=>{ if(e.some(x=>x.isIntersecting)) showMore(b) },{rootMargin:'900px'}); moreIO.observe(b) }
+const ringSVG=(pct,cls)=>`<svg class="${cls||''}" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16.2"/><circle class="v" cx="18" cy="18" r="16.2" pathLength="100" stroke-dasharray="100" style="stroke-dashoffset:${100-pct}${pct?'':';opacity:0'}"/></svg>`;
 const posTag=it=>it.pos?`<span class="pos">${esc(it.pos)}</span>`:'';
 function wordCard(it,opts){
   opts=opts||{};
@@ -1082,7 +1118,7 @@ const IC={
 };
 const backBtn=(a)=>`<div class="topbar"><button class="back" data-a="${a||'back'}" aria-label="返回">${IC.back}</button></div>`;
 function tabbar(cur,deskOnly){
-  const b=(a,ic,txt)=>`<button data-a="${a}" ${cur===a?'aria-current="page"':''}>${ic}<span>${txt}</span></button>`;
+  const b=(a,ic,txt)=>`<button data-a="${a}" ${cur===a?'aria-current="page"':''}>${ic}<span>${txt}</span>${cur===a?'<i class="tabmark"></i>':''}</button>`;
   return `<nav class="tabbar${deskOnly?' desk-only':''}" aria-label="主選單"><button class="brand" data-a="home" aria-label="每日單字，回首頁"><strong>The Daily Word</strong><span>每日單字</span></button><div class="in">${b('home',IC.home,'首頁')}${b('me',IC.me,'我的')}</div></nav>`;
 }
 const COVERS=['linear-gradient(150deg,#FFD9D2,#FFB9A8)','linear-gradient(150deg,#D8DEFF,#B6BEFA)','linear-gradient(150deg,#CFE6FF,#A9D0FA)','linear-gradient(150deg,#D4F2E2,#A9E3C6)','linear-gradient(150deg,#FFE9B8,#FFD27A)'];
@@ -1103,15 +1139,17 @@ function viewHome(){
   const tomorrow=items.filter(d=>P.cards[d.id]&&P.cards[d.id].due<=addDays(t,1)&&P.cards[d.id].due>t).length;
   /* 功課有好幾本時，標題只放正在背的那本（學生選的，或第一本還有未學字的），另外一行寫共幾本 */
   const cur=hwCur(hs);
-  const title=free?fs.name:!hs.length?'選一本單字本':cur.name, multi=!free&&hs.length>1;
+  const title=free?fs.name:!hs.length?(!OFF.sets.length&&dataState==='loading'?'每日單字':'選一本單字本'):cur.name, multi=!free&&hs.length>1;
   /* 按鈕與觸發條件和舊版完全相同，只改外觀和文字 */
   let status='', action='', state='';
   const tomo=tomorrow?`明天有 ${tomorrow} 個字要複習。`:'';
   const qnote=q=>q&&q.cut&&remain?`<p>最近幾天複習答對率 ${Math.round(q.acc*100)}%，今天新字先從 ${q.full} 個減為 ${q.newPer} 個，把之前的字記熟再往前。</p>`:'';
   if(!items.length){
-    state='還沒選單字本';
-    status='<p>今天沒有一定要背的字。老師還沒有出功課，可以自己挑一本來練習。</p>';
-    action='<button class="hm-start" data-a="books">選一本單字本<b aria-hidden="true">→</b></button>';
+    /* 第一次開啟時單字本還在下載，不要先說「老師沒有出功課」 */
+    const wait=!OFF.sets.length&&cloud&&dataState==='loading', fail=!OFF.sets.length&&cloud&&dataState==='err';
+    state=wait?'載入中':fail?'連線中斷':'還沒選單字本';
+    status=wait?'<p class="busy">正在下載單字本，第一次開啟會久一點。</p>':fail?'<p class="warn">單字本沒有載入成功，請確認網路後再試一次。</p>':'<p>今天沒有一定要背的字。老師還沒有出功課，可以自己挑一本來練習。</p>';
+    action=wait?'':fail?'<button class="hm-start" data-a="retry">重新載入<b aria-hidden="true">↻</b></button>':'<button class="hm-start" data-a="books">選一本單字本<b aria-hidden="true">→</b></button>';
   }else if(free){
     const ul=ulogOf(fs.id,t);
     if(remain){
@@ -1151,10 +1189,10 @@ function viewHome(){
   const daily=`<div class="hm-daily"><span><span class="hm-lt">每天新字</span><span class="hm-ln">複習最多 ${q.revCap} 個，會自動跟著調整</span></span>
     <span class="stepper"><button type="button" data-a="daily" data-d="-1" aria-label="每天少背一個" ${q.newPer<=1?'disabled':''}>−</button><b aria-live="polite">${q.newPer}</b><button type="button" data-a="daily" data-d="1" aria-label="每天多背一個" ${q.newPer>=30?'disabled':''}>＋</button></span></div>`;
   const d=new Date(dnum(t)*86400000);
-  const prog=items.length?`<figcaption class="hm-prog">${learned} / ${items.length}<small>${multi?hs.length+' 本合計　':''}已學 ${pct}%</small></figcaption>`:'';
+  const prog=items.length?`<figcaption class="hm-prog"><span>${learned} / ${items.length}<small>${multi?hs.length+' 本合計　':''}已學 ${pct}%</small></span>${ringSVG(pct,'hm-ring')}</figcaption>`:'';
   return `<header class="hm-mast"><button class="brand" data-a="home" aria-label="每日單字，回首頁"><strong>The Daily Word</strong><span>每日單字</span></button></header>
   <section class="hm">
-    <figure class="hm-fig">
+    <figure class="hm-fig"><div class="hm-stage"></div>
       <div class="hm-cover">
         <div class="hm-kicker">${sc?`連續打卡 ${sc} 天`:'還沒開始打卡'}　/　${state}</div>
         <h1>Daily Practice</h1>
@@ -1195,6 +1233,7 @@ function viewBooks(){
     <div class="card stack">${cur}${hs.length?'<div class="row"><button class="btn small" data-a="home">回首頁開始背</button><button class="btn ghost small" data-a="browse">看功課單字</button></div>':''}</div>
     <div class="dsk-head"><h2>我的書桌</h2>${canAdd?`<button class="btn outline small" data-a="addbook" aria-expanded="${!!uiFlag.addbook}">＋ 新增單字本</button>`:''}</div>
     ${uiFlag.addbook&&canAdd?`<form class="card row" data-form="newset"><input type="text" id="setname" name="setname" maxlength="20" placeholder="新單字本的名稱" style="flex:1 1 160px" aria-label="新單字本的名稱"><button class="btn small" type="submit">新增</button></form>`:''}
+    ${desk.length>=8?`<input type="text" id="bookq" data-find="books" value="${esc(uiFlag.bq||'')}" autocomplete="off" placeholder="找單字本，例如：翰林、高中" aria-label="找單字本"><p class="note" id="bookn" role="status" hidden></p>`:''}
     ${rows?`<div class="g2 desk">${rows}</div>`:'<p class="lead">書桌上還沒有單字本。學校或課外看到的字，可以自己新增一本記在這裡。</p>'}
     <p class="note" style="color:var(--bad)" aria-live="polite">${esc(uiFlag.err||'')}</p>
   </div>`;
@@ -1209,6 +1248,18 @@ function restBlock(){
     <p class="note">修改會從下週一開始生效。休息日不用背，連續天數也不會中斷。</p>
     <div class="row"><button class="btn small" data-a="rest-save" ${sel.length===2?'':'disabled'}>儲存</button><button class="btn ghost small" data-a="rest-cancel">取消</button></div></div>`;
 }
+/* 學習足跡：最近 14 天的練習量和累計字數，全部由現有紀錄算出來，不另外存 */
+function trailCard(){
+  const t=todayStr(), cs=Object.values(P.cards), known=cs.filter(c=>stage(c)==='known').length;
+  const self={}; Object.keys(P.ulog).forEach(k=>{ const d=k.slice(k.lastIndexOf('|')+1); self[d]=(self[d]||0)+(P.ulog[k].nw||0)+(P.ulog[k].rv||0) });
+  const amt=d=>{ const g=P.log[d]; return (g?(g.nw||0)+(g.rv||0)+(g.tn||0):0)+(self[d]||0) };
+  const days=[]; for(let i=13;i>=0;i--) days.push(addDays(t,-i));
+  const mx=Math.max(1,...days.map(amt)), tot=days.reduce((a,d)=>a+amt(d),0), dn=Object.values(P.log).filter(g=>g.done||g.sd).length;
+  return `<div class="card stack"><h2>學習足跡</h2>
+    <div class="sumrow"><div><b>${cs.length}</b><span>學過的字</span></div><div><b>${known}</b><span>已經熟悉</span></div><div><b>${dn}</b><span>打卡天數</span></div></div>
+    <div class="trail" role="img" aria-label="最近 14 天共練習 ${tot} 題">${days.map(d=>{ const g=P.log[d], n=amt(d); return `<span class="${g&&(g.done||g.sd)?'d':n?'p':''}" title="${mmdd(d)}：${n} 題"><i style="height:${Math.round(n/mx*68)}px"></i>${d.endsWith('-01')||d===days[0]?mmdd(d):Number(d.slice(8))}</span>` }).join('')}</div>
+    <p class="note">最近 14 天每天練習的題數。深色是有打卡的日子。</p></div>`;
+}
 function viewMe(){
   const sc=streakCount();
   const tile=(a,cls,ic,txt)=>`<button data-a="${a}"><span class="tile ${cls}">${ic}</span>${txt}</button>`;
@@ -1216,12 +1267,18 @@ function viewMe(){
     <div class="me-hero">${IC.avatar}<div class="me-name">${esc(P.nick)}</div>${P.code?`<div class="note">代碼：${esc(P.code)}</div>`:''}
       <button class="pill-s" style="border:0;font:inherit;font-weight:700;cursor:pointer;margin-top:6px;min-height:36px;padding:6px 14px" data-a="cal">打卡 ${sc} 天 ›</button></div>
     <div class="card"><div class="sc">${tile('books','t1',IC.book,'單字本')}${tile('browse','t2',IC.list,'功課單字')}${tile('cal','t3',IC.cal,'打卡日曆')}${tile('report','t4',IC.send,'回報老師')}</div></div></div>
-    <div class="col"><div class="card menu">
+    <div class="col">${trailCard()}<div class="card menu">
       <div class="mrow"><span>顯示模式</span>${themeSeg()}</div>
       ${restBlock()}
       ${canSpeak?`<div class="mrow"><span>自動發音</span><span class="row" style="gap:8px">
         <button class="btn ghost small ${autoOn()?'on':''}" data-a="autospeak" data-v="1" aria-pressed="${autoOn()}">開</button>
         <button class="btn ghost small ${autoOn()?'':'on'}" data-a="autospeak" data-v="0" aria-pressed="${!autoOn()}">關</button></span></div>`:''}
+      ${FX?`<div class="mrow"><span>動畫效果<span class="hm-ln">關掉比較省電，畫面會停在靜態</span></span><span class="row" style="gap:8px">
+        <button class="btn ghost small ${fxPref()?'on':''}" data-a="motion" data-v="1" aria-pressed="${fxPref()}">開</button>
+        <button class="btn ghost small ${fxPref()?'':'on'}" data-a="motion" data-v="0" aria-pressed="${!fxPref()}">關</button></span></div>
+      <div class="mrow"><span>音效和震動<span class="hm-ln">答對、答錯和打卡時的提示聲</span></span><span class="row" style="gap:8px">
+        <button class="btn ghost small ${sfxPref()?'on':''}" data-a="sfx" data-v="1" aria-pressed="${sfxPref()}">開</button>
+        <button class="btn ghost small ${sfxPref()?'':'on'}" data-a="sfx" data-v="0" aria-pressed="${!sfxPref()}">關</button></span></div>`:''}
       ${P.code?'':`<div class="mrow"><span>介面</span><span class="row" style="gap:8px">
         <button class="btn ghost small ${P.level==='kid'?'on':''}" data-a="level" data-v="kid" aria-pressed="${P.level==='kid'}">國小</button>
         <button class="btn ghost small ${P.level==='teen'?'on':''}" data-a="level" data-v="teen" aria-pressed="${P.level==='teen'}">國中・高中</button></span></div>`}
@@ -1248,12 +1305,12 @@ function viewCal(){
   for(let i=0;i<=n;i++){
     const idx=ty*12+(tm-1)-i, y=Math.floor(idx/12), m=idx%12+1;
     const days=new Date(Date.UTC(y,m,0)).getUTCDate(), lead=new Date(Date.UTC(y,m-1,1)).getUTCDay();
-    let cells='<span></span>'.repeat(lead);
+    let cells='<span></span>'.repeat(lead), dn=0;
     for(let d=1;d<=days;d++){
-      const ds=y+'-'+pad(m)+'-'+pad(d), st=stateOf(ds), rest=isRest(ds)&&st!=='done';
+      const ds=y+'-'+pad(m)+'-'+pad(d), st=stateOf(ds), _=st==='done'&&dn++, rest=isRest(ds)&&st!=='done';
       cells+=`<button class="cd ${st} ${ds===t?(st?'istoday':'today'):''} ${uiFlag.cd===ds?'sel':''}" data-a="calday" data-d="${ds}" aria-label="${m}月${d}日" aria-pressed="${uiFlag.cd===ds}"><span>${d}</span>${rest?'<i>休</i>':''}</button>`;
     }
-    months.push(`<div class="mblock"><div class="mon">${y}-${pad(m)}</div><div class="wk wk-m">${WD.map(x=>`<span>${x}</span>`).join('')}</div><div class="cal">${cells}</div></div>`);
+    months.push(`<div class="mblock"><div class="mon">${y}-${pad(m)}${dn?`<small>打卡 ${dn} 天</small>`:''}</div><div class="wk wk-m">${WD.map(x=>`<span>${x}</span>`).join('')}</div><div class="cal">${cells}</div></div>`);
   }
   let detail='';
   if(uiFlag.cd){
@@ -1275,12 +1332,12 @@ function viewCal(){
 function viewSession(){
   const e=S.queue[0], it=itemOf(e.id), q=S.q;
   const done=S.total-S.firstLeft, pct=Math.round(done/S.total*100);
-  const head=`<div class="stack" style="gap:8px">
-    <div class="row between"><button class="btn ghost small" data-a="${S.scope?'open-set':'home'}" data-id="${S.scope||''}">離開</button><span class="note">${done}／${S.total}${S.practice?'・加強練習':''}</span></div>
+  const head=`<div class="stack qhead" style="gap:8px">
+    <div class="row between"><button class="btn ghost small" data-a="${S.scope?'open-set':'home'}" data-id="${S.scope||''}">離開</button>${(S.combo||0)>=3?`<span class="combo">${S.combo}<small>連對</small></span>`:''}<span class="note">${done}／${S.total}${S.practice?'・加強練習':''}</span></div>
     <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>`;
   if(S.phase==='intro'){
-    return `<div class="wrap">${head}${e.relearn?'<p class="note">這個字已經錯好幾次了，先把字義和例句看清楚，等一下再考。</p>':'<span class="tag" style="align-self:flex-start">新字</span>'}${wordCard(it)}
-      <button class="btn block" data-a="intro-go">我記住了，來練習</button></div>`;
+    return `<div class="wrap">${head}<div class="qbody">${e.relearn?'<p class="note">這個字已經錯好幾次了，先把字義和例句看清楚，等一下再考。</p>':'<span class="tag" style="align-self:flex-start">新字</span>'}${wordCard(it)}
+      <button class="btn block" data-a="intro-go">我記住了，來練習</button></div></div>`;
   }
   const fb=S.phase==='fb', right=fb&&S.last.correct;
   let body='';
@@ -1310,48 +1367,72 @@ function viewSession(){
     const e0=S.queue[0], quiz=(e0.kind==='again'?e0.src:e0.kind);
     const noCard=(quiz==='review'||quiz==='practice')&&!e0.relearn;
     const brief=noCard&&!right?`<p class="row" style="gap:8px">${(q.type==='spell'||q.type==='cloze')?'':'<span>正確答案：</span>'}<b>${esc(it.w)}</b> <span class="note">${esc(it.zh)}</span>${spkBtn(it.w)}</p>`:'';
-    result=`<div aria-live="polite" class="stack"><div class="banner ${right?'ok':'no'}">${msg}</div>${ans}${noCard?brief:wordCard(it)}
+    result=`<div aria-live="polite" class="result"><div class="banner ${right?'ok':'no'}">${msg}</div>${ans}${noCard?brief:wordCard(it)}
       ${!right&&S.queue[0].first?'<p class="note">這個字等一下會再出現一次。</p>':''}
-      <button class="btn block" data-a="next" id="nextbtn">${S.queue.length>1?'下一題':'完成'}</button></div>`;
+      </div><div class="dock"><button class="btn block" data-a="next" id="nextbtn">${S.queue.length>1?'下一題':'完成'}</button></div>`;
   }
-  return `<div class="wrap">${head}${body}${result}</div>`;
+  const choice=q.type==='en2zh'||q.type==='zh2en'||q.type==='listen';
+  const kbd=`<p class="kbd">${fb?'<kbd>Enter</kbd> 下一題':choice?`<kbd>1</kbd>–<kbd>${q.opts.length}</kbd> 選答案${q.type!=='zh2en'&&canSpeak?'　<kbd>空白鍵</kbd> 再聽一次':''}`:'<kbd>Enter</kbd> 送出'}</p>`;
+  return `<div class="wrap">${head}<div class="qbody">${body}</div>${result}${kbd}</div>`;
 }
 function optsHTML(q,fb){
   return `<div class="opts">${q.opts.map((o,i)=>{
     let cls='opt'; if(fb){ if(o.ok) cls+=' right'; else if(S.last.given===i) cls+=' wrong' }
-    return `<button class="${cls}" data-a="choose" data-i="${i}" ${fb?'disabled':''}>${esc(o.label)}</button>`;
+    return `<button class="${cls}" data-a="choose" data-i="${i}" ${fb?'disabled':''}><span>${esc(o.label)}</span>${cls.includes('right')?TICK:cls.includes('wrong')?CROSS:''}</button>`;
   }).join('')}</div>`;
 }
+/* 拼錯時逐字母對照：多打或打錯的劃掉，漏掉的補上 */
+function letterDiff(g,a){
+  const x=[...g.toLowerCase()], y=[...a.toLowerCase()], n=x.length, m=y.length; if(n>40||m>40) return `<b>${esc(g)}</b>`;
+  const T=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) T[i][j]=x[i]===y[j]?T[i+1][j+1]+1:Math.max(T[i+1][j],T[i][j+1]);
+  let i=0,j=0,h=''; while(i<n||j<m){ if(i<n&&j<m&&x[i]===y[j]){ h+=esc(x[i]); i++; j++ } else if(i<n&&(j>=m||T[i+1][j]>=T[i][j+1])) h+=`<span class="x">${esc(x[i++])}</span>`; else h+=`<span class="m">${esc(y[j++])}</span>` }
+  return `<span class="ld"><b aria-label="${esc(g)}">${h}</b></span><p class="note">劃掉的是打錯的字母，綠色底線是少掉的字母。</p>`;
+}
 function typedHTML(fb){
-  if(fb) return `<div class="card"><span class="note">你的答案：</span> <b>${esc(S.last.given||'（空白）')}</b></div>`;
+  if(fb) return `<div class="card"><span class="note">你的答案：</span> ${S.last.correct||!S.last.given?`<b>${esc(S.last.given||'（空白）')}</b>`:letterDiff(S.last.given,S.q.answer)}</div>`;
   return `<form class="stack" data-form="typed"><label for="ans" class="note">你的答案</label>
     <input type="text" id="ans" name="ans" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
     <div class="row"><button class="btn" style="flex:1" type="submit">送出</button>${S.typing?'':'<button class="btn ghost" type="button" data-a="skip">不知道</button>'}</div>
-    ${S.typing?`<div class="row">${(S.hl||0)<2?`<button class="btn ghost" type="button" data-a="hint">${(S.hl||0)===0?'💡 提示':'💡 再提示'}</button>`:'<span class="note">已經沒有更多提示了</span>'}${(S.hl||0)>=1?'<button class="btn ghost" type="button" data-a="skip">我還是不會</button>':''}</div>`:''}</form>`;
+    ${S.typing?`<div class="row">${(S.hl||0)<2?`<button class="btn ghost" type="button" data-a="hint">${(S.hl||0)===0?'提示':'再提示'}</button>`:'<span class="note">已經沒有更多提示了</span>'}${(S.hl||0)>=1?'<button class="btn ghost" type="button" data-a="skip">我還是不會</button>':''}</div>`:''}</form>`;
 }
 
+/* 打卡郵戳：今天真的算打卡才蓋（練習模式不蓋） */
+function stampSVG(){
+  const t=todayStr(); if(S.practice||P.streak.last!==t) return '';
+  const M=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'], a=t.split('-').map(Number);
+  return `<svg class="stamp" viewBox="0 0 150 128" role="img" aria-label="今天已打卡"><defs><path id="stp" d="M18.5 64a45.5 45.5 0 0 1 91 0"/><path id="stb" d="M13.5 64a50.5 50.5 0 0 0 101 0"/></defs>
+    <g fill="none" stroke="currentColor"><circle cx="64" cy="64" r="58" stroke-width="2.6"/><circle cx="64" cy="64" r="36" stroke-width="1.3"/><path d="M118 40c8-6 14 6 22 0s6-4 8-4M122 54c8-6 12 6 20 0s6-3 8-4M123 68c8-6 12 6 20 0s6-3 7-4M121 82c8-6 12 6 20 0s6-3 8-4M115 96c8-6 14 6 22 0s6-3 9-4" stroke-width="2"/></g>
+    <g fill="currentColor" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle"><text font-size="10.5" letter-spacing="2"><textPath href="#stp" startOffset="50%">THE DAILY WORD</textPath></text><text font-size="10" letter-spacing="1.6"><textPath href="#stb" startOffset="50%">DAY ${streakCount()}</textPath></text>
+    <text x="64" y="61" font-size="21">${pad(a[2])} ${M[a[1]-1]}</text><text x="64" y="78" font-size="12.5" letter-spacing="2">${a[0]}</text></g></svg>`;
+}
+function recapHTML(){
+  const L=(S.log||[]).slice().sort((a,b)=>a.ok-b.ok), miss=L.filter(x=>!x.ok).length; if(!L.length) return '';
+  return `<div class="card stack"><div class="row between"><h2>這次練的字</h2><span class="note">${miss?`${miss} 個要再加強`:'全部一次答對'}</span></div>
+    <ul class="recap">${L.map(x=>{ const it=itemOf(x.id); return it?`<li class="${x.ok?'':'no'}"><i role="img" aria-label="${x.ok?'答對':'答錯'}"></i><b>${esc(it.w)}</b><span class="note">${esc(it.zh)}</span>${spkBtn(it.w)}</li>`:'' }).join('')}</ul></div>`;
+}
+const scoreRing=()=>{ const p=S.tot?Math.round(S.ok/S.tot*100):0; return `<div class="ring">${ringSVG(p)}<b><span>${S.ok}/${S.tot}</span><small>一次答對</small></b></div>` };
 function viewDone(){
   const t=todayStr(), kid=P.level==='kid';
   if(S.scope){
     const s=findSet(S.scope), items=s?s.items:[];
     const tm=items.filter(x=>P.cards[x.id]&&P.cards[x.id].due<=addDays(t,1)).length;
-    return `<div class="wrap"><div class="card idx stack">
-      <h1 class="title">${kid?'這本練完了！':'練習完成'}</h1>
-      <div class="grid3"><div class="stat"><b>${S.ok}/${S.tot}</b><span>第一次就答對</span></div>
+    return `<div class="wrap"><div class="card idx done-top">
+      <h1 class="title">${kid?'這本練完了！':'練習完成'}</h1>${stampSVG()}${scoreRing()}
+      <div class="grid3"><div class="stat"><b>${streakCount()}</b><span>連續天數</span></div>
         <div class="stat"><b>${tm}</b><span>明天要複習</span></div></div>
       </div>
       <button class="btn block" data-a="open-set" data-id="${S.scope}">回單字本</button>
-      <button class="btn ghost block" data-a="home">回首頁</button></div>`;
+      <button class="btn ghost block" data-a="home">回首頁</button>${recapHTML()}</div>`;
   }
   const tomorrow=hwItems().filter(d=>P.cards[d.id]&&P.cards[d.id].due<=addDays(t,1)).length;
-  return `<div class="wrap"><div class="card idx stack">
-    <h1 class="title">${S.practice?'練習結束':'恭喜你！今天的單字背完了'}</h1>
-    <div class="grid3"><div class="stat"><b>${S.ok}/${S.tot}</b><span>第一次就答對</span></div>
-      <div class="stat"><b>${streakCount()}</b><span>連續天數</span></div>
+  return `<div class="wrap"><div class="card idx done-top">
+    <h1 class="title">${S.practice?'練習結束':'恭喜你！今天的單字背完了'}</h1>${stampSVG()}${scoreRing()}
+    <div class="grid3"><div class="stat"><b>${streakCount()}</b><span>連續天數</span></div>
       <div class="stat"><b>${tomorrow}</b><span>明天要複習</span></div></div>
   </div>
   <button class="btn block" data-a="report">回報給老師</button>
-  <button class="btn ghost block" data-a="home">回首頁</button></div>`;
+  <button class="btn ghost block" data-a="home">回首頁</button>${recapHTML()}</div>`;
 }
 
 /* ---------- 畫面：單字本內頁 ---------- */
@@ -1388,13 +1469,13 @@ function viewSet(){
       ${uiFlag.msg?`<p class="note" aria-live="polite">${esc(uiFlag.msg)}</p>`:''}
     </div>`}
     </div><div class="col">
-    <div class="list">${s.items.map(it=>{
+    ${listHTML([{items:s.items}],it=>{
       const sg=stage(P.cards[it.id]), conf=uiFlag.delw===it.id;
       return `<div class="item"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:.6em 1em;min-height:52px">
         <span style="min-width:0"><b>${esc(it.w)}</b> <span class="note">${esc(it.zh)}</span>${it.ex?`<br><span class="note">${esc(it.ex)}</span>`:''}</span>
         <span class="row" style="flex:none"><span class="tag ${sg}">${STAGE_ZH[sg]}</span>
         ${ro?'':`<button class="btn ghost small" data-a="delword" data-id="${it.id}" aria-label="刪除 ${esc(it.w)}">${conf?'確定刪除':'刪除'}</button>`}</span></div></div>`;
-    }).join('')}</div>
+    })}
     ${ro?'':`<details class="card" data-cfg ${(uiFlag.delset||uiFlag.cfg)?'open':''}><summary><b>單字本設定</b></summary><div class="stack" style="margin-top:10px">
       <form class="row" data-form="rename"><input type="text" id="rn" name="rn" value="${esc(s.name)}" maxlength="20" style="flex:1 1 160px" aria-label="單字本名稱"><button class="btn ghost small" type="submit">改名</button></form>
       ${uiFlag.delset?`<div class="row"><span class="note">刪除「${esc(s.name)}」和裡面的 ${n} 個字？</span><button class="btn small" data-a="delset-yes" data-id="${s.id}">確定刪除</button><button class="btn ghost small" data-a="delset-no">取消</button></div>`
@@ -1412,29 +1493,43 @@ function viewFlip(){
   if(!s||!s.items.length){ view='home'; return viewHome() }
   const i=clamp(uiFlag.fi||0,0,s.items.length-1), it=s.items[i], back=!!uiFlag.ff;
   return `<div class="wrap"><div class="row between">${deck?'<button class="btn ghost small" data-a="home">返回</button>':`<button class="btn ghost small" data-a="open-set" data-id="${s.id}">返回</button>`}<span class="note">${deck?'今日單字・':''}${i+1}／${s.items.length}</span></div>
-    <button class="card idx flipcard" data-a="flipcard" aria-label="點一下翻面">
-      ${back?`<span class="zh" style="font-size:1.8rem">${esc(it.zh)}</span>${it.ex?`<span class="ex"><span class="en">${esc(it.ex)}</span>${it.exzh?`<span class="cn">${esc(it.exzh)}</span>`:''}</span>`:''}`
-            :`<span class="word">${esc(it.w)}</span>`}
-      <span class="note">點一下翻面</span></button>
-    <div class="row" style="justify-content:center">${spkBtn(it.w)}</div>
-    <div class="row"><button class="btn ghost" style="flex:1" data-a="fprev" ${i===0?'disabled':''}>上一張</button><button class="btn" style="flex:1" data-a="fnext" ${i===s.items.length-1?'disabled':''}>下一張</button></div></div>`;
+    <div class="bar" aria-hidden="true"><i style="width:${Math.round((i+1)/s.items.length*100)}%"></i></div>
+    <div class="deck ${i===s.items.length-1?'last':''}"><button class="card idx flipcard ${back?'flipped':''}" data-a="flipcard" aria-label="${esc(back?it.zh:it.w)}，點一下翻面"><span class="fc-in">
+      <span class="fc-face fc-front" aria-hidden="${back}"><span class="word">${esc(it.w)}</span>${it.kk?`<span class="kk">[${esc(it.kk)}]</span>`:''}<span class="note">點一下翻面，左右滑換張</span></span>
+      <span class="fc-face fc-back" aria-hidden="${!back}"><span class="w2">${esc(it.w)}</span><span class="fc-meta">${posTag(it)}<span class="zh">${esc(it.zh)}</span></span>${it.ex?`<span class="ex"><span class="en">${esc(it.ex)}</span>${it.exzh?`<span class="cn">${esc(it.exzh)}</span>`:''}</span>`:''}${it.colloc?`<span class="colloc">${esc(it.colloc)}</span>`:''}</span></span></button></div>
+    <div class="flipbar"><button class="btn ghost" style="flex:1" data-a="fprev" ${i===0?'disabled':''}>上一張</button>${spkBtn(it.w)}<button class="btn" style="flex:1" data-a="fnext" ${i===s.items.length-1?'disabled':''}>下一張</button></div>
+    <p class="kbd"><kbd>←</kbd> <kbd>→</kbd> 換張　<kbd>空白鍵</kbd> 翻面</p></div>`;
 }
 
 /* ---------- 畫面：單字本 / 回報 ---------- */
-function viewBrowse(){
-  const seen=new Set();
-  const row=it=>{
-    const c=P.cards[it.id], sg=stage(c), open=uiFlag.open===it.id;
-    return `<div class="item"><button data-a="toggle" data-id="${it.id}" aria-expanded="${open}">
-      <span><b>${esc(it.w)}</b> ${posTag(it)} <span class="note">${esc(it.zh)}</span></span>
+/* 搜尋和篩選只重畫清單，不動搜尋框，中文輸入法才不會被打斷 */
+function hit(txt,q){ const s=String(txt||''), i=q?s.toLowerCase().indexOf(q.toLowerCase()):-1; return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+q.length))+'</mark>'+esc(s.slice(i+q.length)) }
+function browseRow(it){
+  const c=P.cards[it.id], sg=stage(c), open=uiFlag.open===it.id, q=uiFlag.q||'';
+  return `<div class="item"><button data-a="toggle" data-id="${it.id}" aria-expanded="${open}">
+      <span><b>${hit(it.w,q)}</b> ${posTag(it)} <span class="note">${hit(it.zh,q)}</span></span>
       <span class="tag ${sg}">${STAGE_ZH[sg]}</span></button>
       ${open?`<div class="detail">${wordCard(it,{extra:`<p class="note">${dueText(c)}</p>`}).replace('card idx stack','stack')}</div>`:''}</div>`;
-  };
-  /* 照單字本分開顯示；同一個字出現在多本時，只放在第一本 */
-  const groups=hwSets().map(s=>({s,items:s.items.filter(it=>{ if(seen.has(it.id)) return false; seen.add(it.id); return true })})).filter(g=>g.items.length);
+}
+/* 照單字本分開顯示；同一個字出現在多本時，只放在第一本 */
+function browseGroups(){
+  const seen=new Set();
+  return hwSets().map(s=>({s,items:s.items.filter(it=>{ if(seen.has(it.id)) return false; seen.add(it.id); return true })})).filter(g=>g.items.length);
+}
+function browseList(){
+  const q=(uiFlag.q||'').trim().toLowerCase(), st=uiFlag.st||'';
+  const gs=browseGroups().map(g=>({s:g.s,items:g.items.filter(it=>(!st||stage(P.cards[it.id])===st)&&(!q||it.w.toLowerCase().includes(q)||String(it.zh).toLowerCase().includes(q)))})).filter(g=>g.items.length)
+    .map(g=>({items:g.items,cls:'list grid2',head:`<h2 style="font-size:1.1rem;margin:14px 0 0">${esc(g.s.name)} <span class="note">${g.items.length} 個字</span></h2>`}));
+  return gs.length?listHTML(gs,browseRow):(LIST=null,`<p class="lead" role="status">${q||st?'沒有符合的單字。':'老師還沒有出功課，這裡會列出功課裡的單字。'}</p>`);
+}
+function viewBrowse(){
+  const all=browseGroups().flatMap(g=>g.items), n={new:0,learning:0,known:0}; all.forEach(it=>n[stage(P.cards[it.id])]++);
+  const chip=(v,l,c)=>`<button type="button" data-a="stagef" data-v="${v}" aria-pressed="${(uiFlag.st||'')===v}">${l}<small>${c}</small></button>`;
   return `<div class="wrap fluid">${backBtn()}<h1 class="pgtitle">功課單字</h1>
-  ${groups.map(g=>`<section class="stack" style="gap:8px;margin-top:14px"><h2 style="font-size:1.1rem;margin:0">${esc(g.s.name)} <span class="note">${g.items.length} 個字</span></h2>
-  <div class="list grid2">${g.items.map(row).join('')}</div></section>`).join('')}</div>`;
+  ${all.length?`<div class="mix" role="img" aria-label="熟悉 ${n.known}、學習中 ${n.learning}、未學 ${n.new}"><i class="k" style="flex:${n.known}"></i><i class="l" style="flex:${n.learning}"></i><i style="flex:${n.new}"></i></div>
+  <div class="finder"><input type="text" id="wordq" data-find="words" value="${esc(uiFlag.q||'')}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="找單字，英文或中文都可以" aria-label="找單字">
+    <div class="chips" role="group" aria-label="依熟悉程度篩選">${chip('','全部',all.length)}${chip('new','未學',n.new)}${chip('learning','學習中',n.learning)}${chip('known','熟悉',n.known)}</div></div>`:''}
+  <div id="wlist" class="stack">${browseList()}</div></div>`;
 }
 function makeReport(){
   const t=todayStr(), lg=logOf(t), H=hwItems(), known=H.filter(d=>stage(P.cards[d.id])==='known').length;
@@ -1497,7 +1592,7 @@ function edition(title){
 function viewParent(){
   const head=t=>`<div class="wrap fluid"><div class="hero"><div class="toprow"><h1 class="pgtitle">${t}</h1>${themeSeg()}</div></div>`;
   if(PV.state==='nocloud') return head('孩子的單字進度')+'<p class="lead">這個頁面需要雲端版才能顯示進度。</p></div>';
-  if(PV.state==='loading'||PV.state==='idle') return head('孩子的單字進度')+'<p class="lead">載入中…</p></div>';
+  if(PV.state==='loading'||PV.state==='idle') return head('孩子的單字進度')+loader('正在讀取學習進度')+'</div>';
   if(PV.state==='err') return head('孩子的單字進度')+'<p class="lead">暫時連不上，請稍後重新整理。</p></div>';
   if(PV.state==='empty') return head('孩子的單字進度')+'<p class="lead">還沒有紀錄。孩子打開自己的連結、背完一次之後，這裡就會出現進度。</p></div>';
   const d=PV.data, rows=d.rows, by={}; rows.forEach(r=>{ by[r.d]=r });
@@ -1519,12 +1614,13 @@ function viewParent(){
   else if(tr&&tr.nw+tr.rv>0) status=['進行中','今天背了一部分，還沒完成。'];
   else status=['還沒背','今天還沒開始背。'];
   const ago=Math.round(dnum(t)-dnum(last.d));
+  const amt=x=>{ const r=by[x]; return r?(r.nw||0)+(r.rv||0)+(r.xn||0)+(r.xr||0):0 }, mx=Math.max(1,...days.map(amt));
   return `<div class="wrap fluid"><div class="hero"><div class="toprow"><h1 class="pgtitle">${d.name?esc(d.name)+(/[\x00-\x7f]$/.test(d.name)?' ':''):'孩子'}的單字進度</h1>${themeSeg()}</div></div>
     <div class="g2 par"><div class="card idx stack"><div class="row between"><h2>今天</h2><span class="tag ${status[0]==='完成'?'known':status[0]==='還沒背'?'learning':''}">${status[0]}</span></div>
       <p>${status[1]}</p>${tr&&(tr.xn||tr.xr)?`<p class="note">今天另外自己練習了非作業單字：新字 ${tr.xn||0} 個、複習 ${tr.xr||0} 次。</p>`:''}<div class="nums"><div><b>${last.st}</b><span>連續天數</span></div><div><b>${last.hn?last.kn+'/'+last.hn:'—'}</b><span>功課熟悉</span></div><div><b>${sum('tot')?Math.round(sum('ok')/sum('tot')*100)+'%':'—'}</b><span>本週答對率</span></div></div>
       ${ago>0?`<p class="note">最近一次更新是 ${ago===1?'昨天':mmdd(last.d)}。</p>`:''}</div>
     <div class="card stack"><h2>最近 7 天</h2>
-      <div class="family-week">${days.map(x=>{ const m=mark(x); return `<div class="${m[0]==='✓'?'complete':m[0]==='△'?'partial':m[0]==='✗'?'missed':''}"><div class="note">${esc(mmdd(x))}<br>週${WD[wdayOf(x)]}</div><div aria-label="${m[1]}">${m[0]}</div></div>` }).join('')}</div>
+      <div class="family-week">${days.map(x=>{ const m=mark(x); return `<div class="${m[0]==='✓'?'complete':m[0]==='△'?'partial':m[0]==='✗'?'missed':''}"><div class="note">${esc(mmdd(x))}<br>週${WD[wdayOf(x)]}</div><div class="fwbar" title="新字和複習共 ${amt(x)} 題"><i style="height:${Math.round(amt(x)/mx*44)}px"></i></div><div role="img" aria-label="${m[1]}，練習 ${amt(x)} 題">${m[0]}</div></div>` }).join('')}</div>
       <p class="note legend"><span>✓ 完成（含自己選的單字本）</span><span>△ 練習了一部分</span><span>✗ 沒有背</span><span>休 休息日</span><span>— 沒功課</span></p>
       <p class="note">這 7 天共背新字 ${sum('nw')} 個、複習 ${sum('rv')} 次。</p>${sum('xn')||sum('xr')?`<p class="note">自己選的單字本（非作業）：新字 ${sum('xn')} 個、複習 ${sum('xr')} 次。</p>`:''}</div></div>
     <p class="note">此頁面僅供追蹤學習進度，無法編輯。進度會在孩子完成練習後更新。</p></div>`;
@@ -1534,10 +1630,10 @@ function pubCard(){
   if(cloud) return `<div class="card stack"><div class="row between"><h2>儲存到雲端</h2>${dirty?'<span class="flag">有未儲存的修改</span>':'<span class="tag known">已是最新</span>'}</div>
     <p class="note">單字本和功課改完後，按「儲存」會寫進你的 Google 試算表，學生重新整理就看到。</p>
     <div class="stack" style="gap:4px"><label class="note" for="tsecret">老師密碼（和試算表 Config 分頁裡的 secret 相同）</label><input type="password" id="tsecret" autocomplete="off" value="${esc(T.secret||'')}"></div>
-    <div class="row"><button class="btn" data-a="csave" ${dirty?'':'disabled'}>儲存</button>
+    <div class="row"><button class="btn" data-a="csave" ${dirty&&uiFlag.pub!=='儲存中…'?'':'disabled'}>儲存</button>
       ${dirty?'<button class="btn ghost small" data-a="discard">捨棄修改</button>':''}
       <button class="btn ghost small" data-a="creload">重新載入雲端資料</button></div>
-    <p class="note" aria-live="polite">${esc(uiFlag.pub||'')}</p></div>`;
+    <p class="note ${/…$/.test(uiFlag.pub||'')?'busy':''}" aria-live="polite">${esc(uiFlag.pub||'')}</p></div>`;
   return `<div class="card stack"><div class="row between"><h2>發布給學生</h2>${dirty?'<span class="flag">有未發布的修改</span>':'<span class="tag known">已是最新</span>'}</div>
     <p class="note">單字本和功課改完後，要按「發布」，學生重新整理頁面才會看到。沒發布前，修改只存在這個瀏覽器。</p>
     <div class="row"><button class="btn" data-a="publish" ${dirty?'':'disabled'}>發布</button>
@@ -1632,7 +1728,7 @@ function viewTDetail(){
   const nm=(latest[code]&&(latest[code].name||latest[code].n))||code;
   const head=`<div class="wrap wide"><div class="toprow"><button class="btn ghost small" data-a="tdet-back">返回老師頁</button>${themeSeg()}</div>
     <h1 class="title">${esc(nm)} 的學習狀況</h1>${chips}`;
-  if(h.state==='loading') return head+'<p class="lead">載入中…</p></div>';
+  if(h.state==='loading') return head+loader('正在整理學習紀錄')+'</div>';
   if(h.state==='err') return head+`<p class="lead">${esc(h.msg||'取得失敗')}</p><button class="btn small" data-a="tdet" data-c="${esc(code)}">再試一次</button></div>`;
   const rows=h.rows||[], by={}; rows.forEach(r=>{ by[r.d]=r });
   const years=[...new Set(rows.map(r=>+r.d.slice(0,4)).concat([+t.slice(0,4)]))].sort();
@@ -1656,7 +1752,7 @@ function viewTDetail(){
   if(uiFlag.tday){
     const d=uiFlag.tday, r=by[d], ad=(h.ad||{})[d];
     detail=`<div class="card stack"><div class="row between"><b>${mmdd(d)}　週${WD[wdayOf(d)]}</b><button class="btn ghost small" data-a="tday" data-d="${d}">關閉</button></div>`+(r?
-      `<p>功課：新字 ${r.nw}・複習 ${r.rv}・答對 ${r.ok}/${r.tot}　${r.dn?'✅ 完成':(r.hn===0?'沒有功課':'未完成')}</p>
+      `<p>功課：新字 ${r.nw}・複習 ${r.rv}・答對 ${r.ok}/${r.tot}　${r.dn?'✓ 完成':(r.hn===0?'沒有功課':'未完成')}</p>
        <p>自選單字本（非作業）：新字 ${r.xn}・複習 ${r.xr}</p>
        <p>打字練習：${r.tn||0} 題，答對 ${r.tk||0}</p>
        <p class="note">連續 ${r.st} 天　熟悉 ${r.kn}/${r.hn}${ad?`　當天共答 ${ad[0]} 題，答對 ${Math.round(ad[1]/ad[0]*100)}%，平均每題 ${Math.round(ad[2]/ad[0]*10)/10} 秒`:''}</p>`
@@ -1703,7 +1799,7 @@ function viewTeacher(){
   <div class="col"><div class="card stack"><h2>學生回報</h2>
     <p class="note">學生按「回報給老師」複製的文字，貼在下面（可一次貼多位）。</p>
     <textarea id="paste" placeholder="貼上學生傳來的回報…" aria-label="貼上學生回報"></textarea>
-    <div class="row">${cloud?'<button class="btn" data-a="greports">更新學生回報</button>':''}<button class="btn ${cloud?'ghost small':''}" data-a="import">${cloud?'手動貼上匯入':'匯入'}</button><span class="toast" id="toast" aria-live="polite">${uiFlag.msg||''}</span></div>
+    <div class="row">${cloud?'<button class="btn" data-a="greports">更新學生回報</button>':''}<button class="btn ${cloud?'ghost small':''}" data-a="import">${cloud?'手動貼上匯入':'匯入'}</button><span class="toast ${/…$/.test(uiFlag.msg||'')?'busy':''}" id="toast" aria-live="polite">${uiFlag.msg||''}</span></div>
     ${rows.length?`<div class="scroll"><table><thead><tr><th>暱稱</th><th>回報日</th><th>新字</th><th>複習</th><th>答對</th><th>非作業</th><th>打字</th><th>連續</th><th>熟悉</th><th>休息日</th><th>自建</th><th>狀態</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td>${(cloud&&r.c)?`<button class="linkbtn" data-a="tdet" data-c="${esc(r.c)}">${esc(r.name||r.n)}</button>`:esc(r.name||r.n)}${r.name&&r.name!==r.n?` <span class="note">暱稱 ${esc(r.n)}</span>`:''}${r.c?` <span class="note">${esc(r.c)}</span>`:''}</td><td>${r.d===t?'今天':esc(mmdd(r.d))}</td><td class="num">${r.nw}</td><td class="num">${r.rv}</td><td class="num">${r.ok}/${r.tot}</td><td class="num">${r.d===t?((r.xn||0)||(r.xr||0)?`新 ${r.xn||0}・複 ${r.xr||0}`:'0'):'—'}</td><td class="num">${r.d===t?((r.tn||0)?`${r.tk||0}/${r.tn}`:'0'):'—'}</td><td class="num">${r.st} 天</td><td class="num">${r.kn}/${r.hn!=null?r.hn:'—'}</td><td>${r.rd?esc(dayNames(r.rd)):'—'}</td><td class="num">${r.uc||0}</td><td>${r.d!==t?((r.rd||[]).includes(wdayOf(t))?'今天休息':'<span class="flag">今天未回報</span>'):(r.dn?'完成':((r.rd||[]).includes(wdayOf(t))?'今天休息':(r.hn===0?'沒有功課':'未完成')))}</td></tr>`).join('')}
     </tbody></table></div>`:'<p class="lead">還沒有回報。</p>'}
@@ -1747,7 +1843,11 @@ function render(){
   document.body.classList.toggle('hastab',v==='home'||v==='me');
   document.body.classList.toggle('hasnav',['home','me','books','cal','browse','report','set','flip','typesetup'].includes(v));
   const y0=window.scrollY;
-  if(booting&&v!=='teacher'){ app.innerHTML='<div class="wrap"><p class="lead">載入中…</p></div>'; lastKey=null; return }
+  /* 給動畫用的情境：是不是同一頁、測驗走到哪一步 */
+  const qe=v==='session'&&S?S.queue[0]:null, sameQ=!!qe&&qe===lastQ&&app.dataset.page==='session';
+  const fx={page:v,step:!qe?'':S.phase==='fb'?'fb':sameQ&&S.phase===lastPhase?'hint':'new',ok:!!(qe&&S.last&&S.last.correct),combo:qe?S.combo||0:0,changed:v==='flip'&&uiFlag.fi!==lastFi?'flip':'',dir:(uiFlag.fi||0)<(lastFi||0)?-1:1};
+  lastQ=qe; lastPhase=qe?S.phase:''; lastFi=v==='flip'?uiFlag.fi:null;
+  if(booting&&v!=='teacher'){ app.innerHTML='<div class="wrap">'+loader('正在翻開單字本')+'</div>'; lastKey=null; return }
   if(v==='parent') html=viewParent();
   else if(v==='teacher') html=viewTeacher();
   else if(v==='setup') html=viewSetup();
@@ -1767,24 +1867,48 @@ function render(){
     const label=v==='parent'?'FAMILY JOURNAL':uiFlag.tdet?'STUDENT REPORT':uiFlag.tset?'WORD COLLECTION':'TEACHER EDITION';
     html=html.replace(/<div class="wrap (wide|fluid)">/,m=>m+edition(label));
   }
+  if(FX) try{ FX.before(app,fx) }catch(e){}
+  const pageChanged=app.dataset.page!==v;
   app.dataset.page=v;
   app.innerHTML=html;
   if(v==='home'&&window.DWCover) window.DWCover.apply(app.querySelector('.hm-fig'));
   const f=app.querySelector('#ans'); if(f) f.focus();
-  const nb=app.querySelector('#nextbtn'); if(nb) nb.focus({preventScroll:false});
+  const nb=app.querySelector('#nextbtn'); if(nb) nb.focus({preventScroll:true});
   /* 還停留在同一頁時(例如產生連結、切換公開、刪除)，保留捲動位置；換頁或練習換題才回到頁首 */
   const key=v==='session'?null:v+'|'+(uiFlag.tset||'')+'|'+(uiFlag.setId||'')+'|'+(uiFlag.tdet||'');
-  if(key&&key===lastKey) window.scrollTo(0,y0); else window.scrollTo(0,0);
+  if((key&&key===lastKey)||(sameQ&&v==='session')) window.scrollTo(0,y0); else window.scrollTo(0,0);
+  /* 換頁後把閱讀焦點帶到新頁標題，報讀軟體才知道畫面換了 */
+  if(pageChanged&&lastKey!==undefined&&!f&&v!=='session'&&!app.contains(document.activeElement)){ const h=app.querySelector('h1'); if(h){ h.tabIndex=-1; h.focus({preventScroll:true}) } }
   lastKey=key;
+  watchMore();
+  if(uiFlag.bq&&v==='books') findBooks(uiFlag.bq);
+  if(FX) try{ FX.after(app,fx) }catch(e){}
+  if(fx.step==='fb'){ const r=app.querySelector('.result'), d=app.querySelector('.dock'); if(r&&d&&r.getBoundingClientRect().bottom>innerHeight-d.offsetHeight) r.scrollIntoView({block:r.offsetHeight>innerHeight*.55?'start':'end',behavior:FX&&FX.on()?'smooth':'auto'}) }
 }
-let lastKey=null, prevView='home', setFrom='home';
+let lastQ=null, lastPhase='', lastFi=null;
+/* 找單字本：直接隱藏不符合的，不重畫 */
+function findBooks(q){
+  uiFlag.bq=q; q=q.trim().toLowerCase(); let n=0;
+  app.querySelectorAll('.g2.desk>.book').forEach(b=>{ const ok=!q||b.querySelector('.bk-name').textContent.toLowerCase().includes(q); b.hidden=!ok; if(ok) n++ });
+  const e=app.querySelector('#bookn'); if(e){ e.hidden=!q; e.textContent=n?`找到 ${n} 本`:'沒有符合的單字本。' }
+}
+function findWords(){ uiFlag.ln=0; app.querySelector('#wlist').innerHTML=browseList(); watchMore() }
+app.addEventListener('input',e=>{
+  const k=e.target.dataset&&e.target.dataset.find; if(!k) return;
+  if(k==='books') findBooks(e.target.value); else if(k==='words'){ uiFlag.q=e.target.value; findWords() }
+});
+let lastKey, prevView='home', setFrom='home';
 function go(v){ view=v; uiFlag.msg=''; uiFlag.err=''; render() }
 
 app.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]'); if(!b) return;
   const a=b.dataset.a;
   if(a==='speak') return say(b.dataset.w);
-  if(a==='theme'){ save(THKEY,b.dataset.v); applyTheme(); render(); return }
+  if(a==='theme'){ const sw=()=>{ save(THKEY,b.dataset.v); applyTheme(); render() }; if(FX) FX.theme(b,sw); else sw(); return }
+  if(a==='motion'||a==='sfx'){ save(a==='motion'?'vocab-motion':'vocab-sfx',b.dataset.v==='1'?'on':'off'); FX.config({motion:fxPref(),sfx:sfxPref()}); render(); if(a==='sfx') FX.play('ok',3); return }
+  if(a==='more') return showMore(b);
+  if(a==='retry') return boot();
+  if(a==='stagef'){ uiFlag.st=b.dataset.v; app.querySelectorAll('[data-a=stagef]').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); return findWords() }
   if(a==='start'){ if(buildSession(false)) go('session') }
   else if(a==='typing-setup'){ uiFlag={tsid:b.dataset.id||''}; go('typesetup') }
   else if(a==='tcfg'){ const c=tcfg(); c[b.dataset.k]=b.dataset.k==='n'?Number(b.dataset.v):b.dataset.v; P.tcfg=c; saveP(); render() }
@@ -1808,7 +1932,10 @@ app.addEventListener('click',async e=>{
     const fs0=(!hwItems().length&&P.last)?findSet(P.last):null, free0=!!(fs0&&fs0.items.length);
     const pl0=free0?planSet(fs0):planToday(), all0=free0?fs0.items:hwItems();
     const ids=pl0.nw.concat(pl0.rev); uiFlag={deck:ids.length?ids:all0.map(x=>x.id),fi:0,ff:false}; go('flip'); if(view==='flip') autoSay(flipWord(),0) }
-  else if(a==='flipcard'){ uiFlag.ff=!uiFlag.ff; render() }
+  else if(a==='flipcard'){   // 直接翻這張，不重畫，翻面動作才會連續
+    uiFlag.ff=!uiFlag.ff; const k=uiFlag.ff, w=b.querySelector(k?'.zh':'.word').textContent; b.classList.toggle('flipped',k); b.setAttribute('aria-label',w+'，點一下翻面');
+    b.querySelector('.fc-front').setAttribute('aria-hidden',k); b.querySelector('.fc-back').setAttribute('aria-hidden',!k); if(FX) FX.play('flip');
+  }
   else if(a==='fnext'){ uiFlag.fi=(uiFlag.fi||0)+1; uiFlag.ff=false; render(); autoSay(flipWord(),0) }
   else if(a==='fprev'){ uiFlag.fi=Math.max(0,(uiFlag.fi||0)-1); uiFlag.ff=false; render(); autoSay(flipWord(),0) }
   else if(a==='delword'){
@@ -1840,7 +1967,12 @@ app.addEventListener('click',async e=>{
     uiFlag.copied=ok?(k==='s'?'已複製學生連結。':k==='p'?'已複製家長連結。':'已複製訊息，可以直接貼到 LINE。'):'這個環境無法自動複製，請長按上面的連結選取後複製。';
     const y=window.scrollY; render(); window.scrollTo(0,y);
   }
-  else if(a==='toggle'){ uiFlag.open=uiFlag.open===b.dataset.id?null:b.dataset.id; const y=window.scrollY; render(); window.scrollTo(0,y) }
+  else if(a==='toggle'){   // 只換這一列，不重畫整份清單
+    const id=b.dataset.id, was=uiFlag.open; uiFlag.open=was===id?null:id;
+    const swap=i=>{ const x=i&&app.querySelector(`[data-a=toggle][data-id="${CSS.escape(i)}"]`), it=i&&itemOf(i); if(!x||!it) return null; const p=x.parentElement; p.insertAdjacentHTML('afterend',browseRow(it)); const nx=p.nextElementSibling; p.remove(); return nx };
+    const top=b.getBoundingClientRect().top; if(was&&was!==id) swap(was); const el=swap(id), nb=el&&el.querySelector('button');
+    if(nb){ window.scrollBy(0,nb.getBoundingClientRect().top-top); nb.focus({preventScroll:true}); if(uiFlag.open&&FX) FX.open(el.querySelector('.detail')) }
+  }
   else if(a==='level'){ P.level=b.dataset.v; saveP(); render() }
   else if(a==='autospeak'){ save('vocab-autospeak',b.dataset.v==='1'?'on':'off'); render() }
   else if(a==='rest-edit'){ uiFlag.sel=(P.rest.next?P.rest.next.days:P.rest.days).slice(); render() }
@@ -2008,6 +2140,21 @@ app.addEventListener('submit',e=>{
 });
 /* 記住「單字本設定」是展開還是收合，重畫畫面時不要被摺起來 */
 app.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.hasAttribute&&d.hasAttribute('data-cfg')) uiFlag.cfg=d.open; else if(d&&d.hasAttribute&&d.hasAttribute('data-codes')) uiFlag.codesOpen=d.open; else if(d&&d.hasAttribute&&d.hasAttribute('data-offs')) uiFlag.offOpen=d.open },true);
+if(FX) FX.swipe(app);
+/* 鍵盤：測驗按 1–4（或 A–D）選答案、空白鍵再聽一次；翻單字卡用左右鍵換張、空白鍵翻面 */
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
+  const el=document.activeElement, field=el&&el.matches('input,textarea,select'), press=s=>{ const b=app.querySelector(s); if(b&&!b.disabled){ e.preventDefault(); b.click() } };
+  if(field) return;
+  if(view==='session'&&S&&S.phase==='ask'){
+    const i='1234'.indexOf(e.key)>=0?'1234'.indexOf(e.key):'abcd'.indexOf(e.key.toLowerCase());
+    if(e.key.length===1&&i>=0) press(`[data-a=choose][data-i="${i}"]`);
+    else if(e.key===' '&&(!el||el===document.body)) press('.qbody [data-a=speak]');
+  }else if(view==='flip'&&app.dataset.page==='flip'){
+    if(e.key==='ArrowRight') press('[data-a=fnext]'); else if(e.key==='ArrowLeft') press('[data-a=fprev]');
+    else if(e.key===' '&&!(el&&el.matches('button'))) press('.flipcard');
+  }
+});
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&S&&view==='session'&&S.phase==='intro'&&document.activeElement===document.body){ e.preventDefault(); S.phase='ask'; render() }
 });
