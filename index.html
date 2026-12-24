@@ -324,7 +324,12 @@ body.deco::before,body.deco::after{ display:none }
 .hm-links{ display:grid; grid-template-columns:minmax(0,1fr); border-top:1px solid var(--line2); margin-top:8px }
 .hm-links button{ display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:52px; padding:12px 0; border:0; border-bottom:1px solid var(--line);
   background:none; color:var(--fg); font:inherit; text-align:left; cursor:pointer }
-.hm-links button::after{ content:"↗"; font:14px Arial,sans-serif; color:var(--accent-text); flex:none }
+/* 右上箭頭用 SVG 畫，不用 ↗ 字元：iPhone 會把 ↗ 顯示成藍色方塊表情符號 */
+.hm-links button::after{ content:""; width:14px; height:14px; flex:none; background:var(--accent-text);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 10.5l7-7M5 3.5h5.5V9'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 10.5l7-7M5 3.5h5.5V9'/%3E%3C/svg%3E") center/contain no-repeat }
+.hm-links button>span{ min-width:0 }
+.hm-cur{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere }
 .hm-links button:hover .hm-lt{ color:var(--accent-hover) }
 .hm-lt{ display:block; font-size:15px; letter-spacing:2px }
 .hm-ln{ display:block; font-size:12px; color:var(--muted); letter-spacing:.5px; margin-top:2px }
@@ -1157,7 +1162,7 @@ function viewHome(){
     const ul=ulogOf(fs.id,t);
     if(remain){
       state=ul.nw+ul.rv?'學習中':'今天還沒開始';
-      status='<p>自己選的單字本，練完一輪就算今天打卡。</p>'+qnote(pl.q);
+      status='<p>做完今天的測驗，就會自動打卡。</p>'+qnote(pl.q);
       action=`<button class="hm-start" data-a="start-set" data-id="${fs.id}">${ul.nw+ul.rv?'繼續測驗':'開始測驗'}<b aria-hidden="true">→</b></button>`;
     }else{
       state='今天完成';
@@ -1185,7 +1190,7 @@ function viewHome(){
     items.length?link('data-a="flip-today"','今日單字卡'):'',
     canType?link(`data-a="typing-setup" data-id="${free?fs.id:''}"`,'打字練習<span class="hm-opt">選用</span>','自己打字拼單字，可選範圍和數量。不影響每日進度。'):'',
     items.length?(free?link(`data-a="open-set" data-id="${fs.id}"`,'單字表'):link('data-a="browse"','單字表')):'',
-    link('data-a="books" aria-label="換一本單字本，看各本進度"','換單字本'),
+    link('data-a="books" aria-label="換一本單字本，看各本進度"','換單字本',items.length?`<span class="hm-cur">目前：${esc(title)}</span>`:''),
     link('data-a="cal"','打卡日曆')
   ].join('');
   const q=quota();
