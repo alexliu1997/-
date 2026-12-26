@@ -643,7 +643,7 @@ const KEY='vocab-review-v1', TKEY='vocab-review-teacher-v1', DKEY='vocab-data-v1
 const PROD_API='https://script.google.com/macros/s/AKfycbzS6-JlHp5xnFiTc061rrOyOqUs5e9mW4zCBlScfC9udqTXOhw24NPKOeOE_VJ4tgus/exec';
 /* 預覽版：只在測試網址（raw.githack.com、本機）生效，正式網址不受影響。
    預覽時資料另外存一份（鍵名前面加 pv:），雲端只讀不寫，避免測試動到學生的真實紀錄。 */
-const PREVIEW=/(^|\.)githack\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const PREVIEW=/(^|\.)githack\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)||/\/login-test\//.test(location.pathname);
 /* 測試後端：只有預覽網址會用到。留空＝預覽版讀正式雲端、不寫入 */
 const TEST_API='https://script.google.com/macros/s/AKfycbz9tG9Iawbh0NLtHyZg2fpdNfr2bA1RyjVNHPJTyGItzp6Gl9FpkOyGSeyfoJZU2zRJxg/exec';
 const TESTING=PREVIEW&&!!TEST_API, API_URL=TESTING?TEST_API:PROD_API, cloud=!!API_URL;
@@ -920,13 +920,14 @@ function boot(){
   if(mailRef()){ GATE=mailRef(); booting=false; render(); return }
   if(!cloud){ render(); return }
   const c=load(DKEY); if(normData(c)){ EMBED=c; loadOff() }
-  const l=who(), s=live(); booting=!!l&&!P||(!s&&!!linkInfo()&&!(sess()&&P)&&MODE.on); dataState='loading';
+  const l=who(), s=live(), fresh=!P&&!l&&!special()&&(MODE.on||!load(MKEY));   // 第一次來、還不知道要不要登入：先等一下，不要閃過暱稱頁
+  booting=!!l&&!P||(!s&&!!linkInfo()&&!(sess()&&P)&&MODE.on)||fresh; dataState='loading';
   if(s&&s.must) GATE={v:'must'};
   render();
   const early=()=>{ if(GATE&&!(S&&view==='session')){ booting=false; if(!typing()) render() } };
   const jobs=[cloudLoadData().then(()=>{ dataState='ok' },()=>{ dataState='err' })];
   if(s){ if(!GATE) jobs.push(pullProfile().then(()=>sess()&&sess().expired?checkGate():0).then(early)) }
-  else jobs.push(checkGate().then(()=>{ if(GATE) return early(); if(l) return pullProfile().then(early) }));
+  else jobs.push(checkGate().then(()=>{ if(GATE) return early(); if(l) return pullProfile().then(early); if(fresh){ booting=false; if(!typing()) render() } }));
   if(location.hash==='#teacher'&&T.secret) jobs.push(fetchReports().then(m=>{ uiFlag.msg=m }),loadAccts());
   Promise.all(jobs.map(p=>p.catch(()=>{}))).then(()=>{ booting=false; if(P&&P.code&&!GATE){ pushReport(); flushAnswers(); if(live()&&P.ts>cloudTs) schedulePush() } if(!(S&&view==='session')&&!typing()) render() });
 }
