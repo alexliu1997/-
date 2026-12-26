@@ -1248,7 +1248,7 @@ function viewGate(){
       +F.pw()+F.mail()+err+goBtn('送出註冊'))+doorLinks(haveAcc)+PRIV});
   if(g.v==='wait') return doorPage({en:'Welcome',zh:'等待時也可以先背',t:'等老師開通',body:say(`已經收到註冊${load(WKEY)?`，你的帳號是 <b>${esc(load(WKEY))}</b>`:''}。請告訴老師，開通後就能登入。`)
     +to('login','已經開通，去登入')+to('skip','先在這台裝置練習','ghost')+say('現在先背的字會留在這台裝置，開通後第一次登入時會接到你的帳號。')});
-  if(g.v==='forgot') return doorPage({en:'Welcome Back',zh:'換一組新密碼',t:'忘記密碼',back:'login',body:MODE.mail?(g.sent?`<div class="hm-status" role="status"><p>有留信箱而且確認過的話，信已經寄出，請在 30 分鐘內點信裡的連結。</p><p>沒收到的話，請看一下垃圾信匣，或請老師幫你重設。</p></div>`+to('login','回登入','ghost')
+  if(g.v==='forgot') return doorPage({en:'Welcome Back',zh:'換一組新密碼',t:'忘記密碼',back:'login',body:MODE.mail?(g.sent?`<div class="hm-status" role="status"><p>${g.to?`信已經寄到 <b>${esc(g.to)}</b>，`:'有留信箱而且確認過的話，信已經寄出，'}請在 30 分鐘內點信裡的連結。</p><p>沒收到的話，請看一下垃圾信匣，或請老師幫你重設。</p></div>`+to('login','回登入','ghost')
     :say('輸入帳號，我們會寄重設連結到你留的信箱。沒留信箱的話，請老師幫你重設。')+form('forgot',F.accIn()+err+goBtn('寄重設連結')))
     :say('請告訴老師，老師會給你一組臨時密碼。用臨時密碼登入後，再設定自己的新密碼。')+to('login','回登入','ghost')});
   if(g.v==='must') return doorPage({en:'Welcome Back',zh:'換一組新密碼',t:'設定新密碼',body:say('你剛用臨時密碼登入，請設定自己的新密碼。')+form('changepw',F.pwNew()+err+goBtn('儲存新密碼'))+doorLinks(['logout','登出'])});
@@ -1286,9 +1286,9 @@ const AUF={
   async claim(v){ const l=linkInfo(); const r=await jpost({action:'register',code:l.code,level:l.level,account:v.account,password:v.password,email:v.email},30000); if(r.claimed) GATE={v:'login',claimed:true}; return r.ok?signedIn(r):r },
   async join(v){ const r=await jpost({action:'register',name:v.name,level:v.lv,account:v.account,password:v.password,email:v.email},30000); if(!r.ok) return r; save(WKEY,v.account); GATE={v:'wait'} },
   async login(v){ const r=await jpost({action:'login',account:v.account,password:v.old},30000); if(r.pending){ save(WKEY,v.account); GATE={v:'wait'}; return } return r.ok?signedIn(r):r },
-  async forgot(v){ const r=await jpost({action:'forgot',account:v.account},30000); if(!r.ok) return r; GATE={v:'forgot',sent:true} },
+  async forgot(v){ const r=await jpost({action:'forgot',account:v.account},30000); if(!r.ok) return r; GATE={v:'forgot',sent:true,to:r.to||''} },
   async changepw(v){ const s=sess(), r=await jpost({action:'changePw',token:s.token,old:v.old,password:v.password},30000); if(!r.ok) return r; s.must=false; delete s.expired; saveAU(); HOMEMSG='密碼改好了。'; const m=HOMEMSG; restart(); HOMEMSG=m; render() },
-  async email(v){ const s=sess(), r=await jpost({action:'setEmail',token:s.token,email:v.email,password:v.old},30000); if(!r.ok) return r; s.email=r.email; s.emailOk=r.emailOk; saveAU(); GATE={v:'email',msg:r.mailed?'確認信寄出了，請到信箱點連結。':'信箱存好了，但今天的寄信次數用完，確認信要明天再寄。'} },
+  async email(v){ const s=sess(), r=await jpost({action:'setEmail',token:s.token,email:v.email,password:v.old},30000); if(!r.ok) return r; s.email=r.email; s.emailOk=r.emailOk; saveAU(); GATE={v:'email',msg:r.mailed?'確認信寄出了，請到信箱點連結。':'信箱存好了，但確認信沒有寄出去，請明天再試一次。'} },
   async verify(){ const r=await jpost({action:'verifyMail',key:GATE.key},30000); if(!r.ok) return r; Object.values(AU.by).forEach(x=>{ if(x.account===r.account) x.emailOk=true }); saveAU(); GATE.done=r.account },
   async reset(v){ const r=await jpost({action:'resetByMail',key:GATE.key,password:v.password},30000); if(!r.ok) return r;
     Object.values(AU.by).forEach(x=>{ if(x.account===r.account) x.expired=true }); saveAU(); history.replaceState(null,'',location.pathname+location.search); loadProfile(); GATE={v:'login',account:r.account,msg:'新密碼存好了，請重新登入。'} }
