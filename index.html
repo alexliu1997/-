@@ -71,7 +71,7 @@ h2{ font-size:1.05rem; font-weight:700 }
 .btn:disabled{ opacity:.5; cursor:default }
 .btn.block{ width:100% }
 :focus-visible{ outline:3px solid var(--accent); outline-offset:2px }
-input[type=text],input[type=password]{ font:inherit; width:100%; min-height:48px; padding:.5em .8em; border-radius:var(--radius); border:var(--bw) solid var(--line); background:var(--bg); color:var(--fg) }
+input[type=text],input[type=password],input[type=email]{ font:inherit; width:100%; min-height:48px; padding:.5em .8em; border-radius:var(--radius); border:var(--bw) solid var(--line); background:var(--bg); color:var(--fg) }
 fieldset{ border:0; padding:0; margin:0; display:flex; gap:10px; flex-wrap:wrap }
 legend{ padding:0; margin-bottom:6px; font-weight:600 }
 .choice{ flex:1 1 140px } .choice input{ position:absolute; opacity:0 }
@@ -395,7 +395,7 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 .wrap .lead,.wrap .note{line-height:1.65}
 .wrap .card{box-shadow:none}
 .wrap .btn,.wrap .choice span,.wrap .opt,.wrap input[type=text],.wrap select{border-radius:var(--radius)}
-.wrap input[type=text],.wrap input[type=password],.wrap textarea{background:var(--bg);color:var(--fg);border-color:var(--line2)}
+.wrap input[type=text],.wrap input[type=password],.wrap input[type=email],.wrap textarea{background:var(--bg);color:var(--fg);border-color:var(--line2)}
 .wrap :focus-visible,.hm :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .wrap .btn,.hm-links button,.opt,.item>button{transition:background-color .16s,border-color .16s}
 .wrap .btn.small,.chips button,.themeseg button{min-height:38px}
@@ -575,6 +575,15 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
   .hm-go-btn.ghost{ background:transparent; color:var(--fg) }
 }
 .hm-go{ display:none }
+/* 註冊、登入、帳號管理：沿用現有的卡片、按鈕和顏色，只補欄位間距 */
+.fld{ display:flex; flex-direction:column; gap:8px }
+.fld label{ font-weight:600 }
+.gate .btn,.gate .linkbtn,.acct .btn{ min-height:48px }
+.gate-alt{ display:flex; flex-wrap:wrap; gap:8px 24px }
+.err-line{ color:var(--bad) } .err-line:empty{ display:none }
+.acct{ display:flex; flex-direction:column; gap:8px; padding:16px 0; border-top:1px solid var(--line) }
+.acct p{ margin:0; overflow-wrap:anywhere } .acct .row{ gap:8px }
+.acct select{ min-height:48px }
 </style>
 <link rel="stylesheet" href="assets/seasons.css">
 <link rel="stylesheet" href="assets/motion.css?v=2">
@@ -600,7 +609,7 @@ function idx(){ BYID={}; OFF.sets.forEach(s=>s.items.forEach(it=>{ BYID[it.id]=i
 function loadOff(){ OFF=(location.hash==='#teacher'&&T.draft)?T.draft:EMBED; idx() }
 const allOff=()=>Object.values(BYID);
 function mut(fn){ if(OFF===EMBED){ T.draftBase=JSON.stringify(EMBED); OFF=JSON.parse(JSON.stringify(EMBED)) } fn(); T.draft=OFF; save(TKEY,T); idx() }
-const isDirty=()=>JSON.stringify(OFF)!==JSON.stringify(EMBED);
+const isDirty=()=>!sameData(OFF,EMBED);
 const LV={
   kid :{label:'國小',     newPer:3, revCap:5, ratio:1.5,  speed:0.8, types:['en2zh','zh2en','listen']},
   teen:{label:'國中・高中', newPer:6, revCap:12, ratio:2, speed:0.9, types:['en2zh','zh2en','listen']}   /* 拼字、填空只在「打字練習」出現，一般複習只考選擇題 */
@@ -608,13 +617,15 @@ const LV={
 const MAXI=30;               // 複習間隔上限(天)
 const KEY='vocab-review-v1', TKEY='vocab-review-teacher-v1', DKEY='vocab-data-v1';
 /* 雲端模式：部署 Google Apps Script 後，把網址貼在這裡。留空 = 單機模式(資料內嵌在網頁裡) */
-const API_URL='https://script.google.com/macros/s/AKfycbzS6-JlHp5xnFiTc061rrOyOqUs5e9mW4zCBlScfC9udqTXOhw24NPKOeOE_VJ4tgus/exec';
-const cloud=!!API_URL;
+const PROD_API='https://script.google.com/macros/s/AKfycbzS6-JlHp5xnFiTc061rrOyOqUs5e9mW4zCBlScfC9udqTXOhw24NPKOeOE_VJ4tgus/exec';
 /* 預覽版：只在測試網址（raw.githack.com、本機）生效，正式網址不受影響。
    預覽時資料另外存一份（鍵名前面加 pv:），雲端只讀不寫，避免測試動到學生的真實紀錄。 */
 const PREVIEW=/(^|\.)githack\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
-const SPFX=PREVIEW?'pv:':'';
-const CLOUD_WRITES=['putProfile','report','answers','saveData','setStudent','delStudent'];
+/* 測試後端：只有預覽網址會用到。留空＝預覽版讀正式雲端、不寫入 */
+const TEST_API='';
+const TESTING=PREVIEW&&!!TEST_API, API_URL=TESTING?TEST_API:PROD_API, cloud=!!API_URL;
+const SPFX=TESTING?'pvt:':PREVIEW?'pv:':'';
+const CLOUD_READS=['reports','history','codes','accounts','data'];
 
 /* ---------- 儲存 (localStorage 失敗時退回記憶體) ---------- */
 const mem={};
@@ -750,7 +761,16 @@ function parseBulk(text){
 /* ---------- 學生資料 ---------- */
 /* 專屬連結：網址後面加 #kid-amy 或 #teen-leo。每個代碼各有一份進度，同一支手機可以給多位學生用。 */
 function linkInfo(){ const m=/^#(kid|teen)-([a-z0-9]{1,16})$/i.exec(location.hash); return m?{level:m[1].toLowerCase(),code:m[2].toLowerCase()}:null }
-function storeKey(){ const l=linkInfo(); return l?KEY+':'+l.code:KEY }
+/* 登入狀態：這台裝置登入過的帳號，用學生代碼分開存；cur 是目前這一個。
+   網址有代碼（舊連結）時以網址為準，沒有的話看目前登入的帳號。 */
+const SKEY='vocab-login-v1', MKEY='vocab-login-mode', WKEY='vocab-login-wait';
+let AU=load(SKEY)||{cur:'',by:{}};
+const saveAU=()=>save(SKEY,AU);
+const special=()=>/^#(teacher$|parent-|verify-|reset-)/i.test(location.hash);
+function sess(){ if(special()) return null; const l=linkInfo(); return AU.by[l?l.code:AU.cur]||null }
+const live=()=>{ const s=sess(); return s&&!s.expired?s:null };
+function who(){ const l=linkInfo(); if(l) return l; const s=sess(); return s?{level:s.level,code:s.code}:null }
+function storeKey(){ const l=who(); return l?KEY+':'+l.code:KEY }
 let PKEY=storeKey(), P=null;
 function loadProfile(){
   PKEY=storeKey(); P=load(PKEY); fixP();
@@ -760,7 +780,7 @@ function fixP(){
     if(!P.rest) P.rest={days:[0,6],next:null};
     delete P.streak.tokens; delete P.streak.run;
     if(!P.sets) P.sets=[]; if(!P.ulog) P.ulog={}; if(!P.seq) P.seq=0;
-    const l=linkInfo(); if(l){ P.code=l.code; P.level=l.level }
+    const l=who(); if(l){ P.code=l.code; P.level=l.level }
   }
 }
 function saveP(){ P.ts=Date.now(); save(PKEY,P); schedulePush() }
@@ -768,7 +788,7 @@ function saveP(){ P.ts=Date.now(); save(PKEY,P); schedulePush() }
 let pushT=null, LASTO=null, booting=false, dataState='idle';   // dataState：單字本資料 idle／loading／ok／err
 function netFetch(url,opt,ms){ const c=new AbortController(), tm=setTimeout(()=>c.abort(),ms||10000); return fetch(url,Object.assign({signal:c.signal},opt||{})).then(r=>r.json()).finally(()=>clearTimeout(tm)) }
 const jget=(q,ms)=>netFetch(API_URL+'?'+q,null,ms);
-const jpost=(b,ms)=>(PREVIEW&&CLOUD_WRITES.includes(b.action))?Promise.resolve({ok:false,error:'預覽版不會寫入雲端'}):netFetch(API_URL,{method:'POST',body:JSON.stringify(b)},ms);
+const jpost=(b,ms)=>(PREVIEW&&!TESTING&&!CLOUD_READS.includes(b.action))?Promise.resolve({ok:false,error:'預覽版不會寫入雲端'}):netFetch(API_URL,{method:'POST',body:JSON.stringify(b)},ms);
 /* 單字資料有幾千筆，讀取和儲存都要比一般請求久，不能只等 10 秒 */
 const SLOW_LOAD=90000, SLOW_SAVE=240000;
 const netErr=e=>e&&e.name==='AbortError'?'雲端回應太久，超過等待時間（單字資料很多）。':(e instanceof SyntaxError?'雲端回傳的不是資料，可能是 Apps Script 出錯或部署網址／權限有問題。':'連不上雲端（網路或網址有問題）。');
@@ -783,23 +803,69 @@ function flushAnswers(){
   if(!cloud||!P||!P.code||flushing) return;
   const k=alogKey(), q=load(k)||[]; if(!q.length) return;
   const batch=q.slice(0,300), code=P.code; flushing=true;
-  jpost({action:'answers',code,rows:batch}).then(r=>{
+  spost({action:'answers',code,rows:batch}).then(r=>{
     if(r&&r.ok){ const cur=load(k)||[], sent={}; batch.forEach(x=>sent[x[0]]=1); save(k,cur.filter(x=>!sent[x[0]])); }
   }).catch(()=>{}).finally(()=>{ flushing=false });
 }
 function normData(o){ if(!o||!Array.isArray(o.sets)) return null; o.hw=o.hw||{}; o.seq=o.seq||1; return o }
 function schedulePush(){ if(!cloud||!P||!P.code) return; clearTimeout(pushT); pushT=setTimeout(pushProfile,2000) }
-function pushProfile(){ if(!cloud||!P||!P.code) return; jpost({action:'putProfile',code:P.code,ts:P.ts,json:JSON.stringify(P)}).catch(()=>{}) }
-function pushReport(){ if(!cloud||!P||!P.code) return; makeReport(); jpost({action:'report',report:LASTO}).catch(()=>{}) }
-async function pullProfile(){
-  const l=linkInfo(); if(!cloud||!l) return;
-  const r=await jget('action=profile&code='+l.code);
-  if(r&&r.json&&(!P||r.ts>(P.ts||0))){ P=JSON.parse(r.json); P.code=l.code; P.level=l.level; fixP(); save(PKEY,P) }
+/* 學生的讀寫：有登入就附上憑證，後端用憑證認人，不看網頁送的代碼 */
+async function spost(b,ms){
+  const s=live(); if(s) b.token=s.token;
+  const r=await jpost(b,ms);
+  if(s&&r&&(r.login||r.must)&&AU.by[s.code]&&AU.by[s.code].token===s.token){
+    if(r.must){ AU.by[s.code].must=true; GATE={v:'must'} } else AU.by[s.code].expired=true;
+    saveAU(); if(view!=='session'&&!typing()) render();
+  }
+  return r;
+}
+async function pushProfile(){
+  if(!cloud||!P||!P.code) return false;
+  const code=P.code;
+  try{
+    const r=await spost({action:'putProfile',code,ts:P.ts,json:JSON.stringify(P),reset:!!P.wiped});
+    if(r&&r.blank&&P&&P.code===code&&!cardN(P)){ await pullProfile(true); if(view!=='session'&&!typing()) render() }   // 雲端有進度，本機是空白的：拿回雲端那份
+    return !!(r&&(r.ok||r.stale||r.blank));
+  }catch(e){ return false }
+}
+function pushReport(){ if(!cloud||!P||!P.code) return; makeReport(); spost({action:'report',report:LASTO}).catch(()=>{}) }
+const cardN=p=>p&&p.cards?Object.keys(p.cards).length:0;
+let pulledAt=0, cloudTs=0;
+/* force：不管時間先後，直接用雲端那份 */
+async function pullProfile(force){
+  const l=who(), s=sess(); if(!cloud||!l) return;
+  let r=null;
+  try{ r=live()?await spost({action:'profile'}):await jget('action=profile&code='+l.code) }catch(e){}
+  const now=who(); if(!now||now.code!==l.code) return;       // 讀的途中換了人
+  if(!r||r.error||typeof r!=='object'){                       // 沒讀到，不等於雲端沒有進度：不可以開一份空白的
+    if(!P&&!GATE) GATE=r&&r.login&&s?{v:'login',account:s.account}:{v:'neterr'}; return }
+  pulledAt=Date.now(); cloudTs=Number(r.ts)||0;
+  if(r.json){
+    const c=JSON.parse(r.json);
+    if(!P||force||r.ts>(P.ts||0)||(s&&s.fresh&&cardN(c)>cardN(P))){ P=c; P.code=l.code; P.level=l.level; fixP(); save(PKEY,P) }
+  }else if(!P&&s&&load(WKEY)===s.account){                    // 等開通時先在這台裝置背的，接到新帳號
+    const a=load(KEY); if(cardN(a)){ P=a; P.code=l.code; P.level=l.level; fixP(); save(KEY,null); saveP() }
+  }
+  if(s){ if(load(WKEY)===s.account) save(WKEY,null); if(s.fresh){ delete s.fresh; saveAU() } }
+}
+/* 手機和電腦輪流用：切回這個分頁時，先看雲端有沒有比較新的 */
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||!live()||GATE||view==='session'||Date.now()-pulledAt<60000) return;
+  pullProfile().then(()=>{ if(view!=='session'&&!typing()) render() });
+});
+const sameData=(a,b)=>{ const k=x=>JSON.stringify(x,(n,v)=>n==='full'?undefined:v); return k(a)===k(b) };
+/* 單字本和功課：老師拿完整的功課表；登入的學生拿自己的和全班的；其他人只拿公開的 */
+async function fetchData(){
+  if(location.hash==='#teacher'&&T.secret){ const r=normData(await jpost({action:'data',secret:T.secret},SLOW_LOAD)); if(r) return r }
+  else if(live()){ const r=normData(await spost({action:'data'},SLOW_LOAD)); if(r) return r }
+  const d=normData(await jget('action=data',SLOW_LOAD)), w=who();
+  if(d&&w&&!d.hw[w.code]&&EMBED.hw[w.code]&&sess()&&sess().expired) d.hw[w.code]=EMBED.hw[w.code];   // 登入過期時，先留著原本的功課
+  return d;
 }
 async function cloudLoadData(){
-  const d=normData(await jget('action=data',SLOW_LOAD)); if(!d) throw new Error('nodata');
+  const d=await fetchData(); if(!d) throw new Error('nodata');
   if(JSON.stringify(d)!==JSON.stringify(EMBED)){ EMBED=d; save(DKEY,d) }
-  if(T.draft&&JSON.stringify(T.draft)===JSON.stringify(EMBED)){ delete T.draft; delete T.draftBase; save(TKEY,T) }
+  if(T.draft&&sameData(T.draft,EMBED)){ delete T.draft; delete T.draftBase; save(TKEY,T) }
   loadOff();
 }
 const secretVal=()=>{ const el=document.getElementById('tsecret'); if(el&&el.value) T.secret=el.value.trim(); save(TKEY,T); return T.secret||'' };
@@ -810,24 +876,44 @@ async function fetchReports(){
     let n=0; (r.reports||[]).forEach(o=>{ if(o&&o.n&&o.d){ T.reports[(o.c||o.n)+'|'+o.d]=o; n++ } }); save(TKEY,T); return '已更新 '+n+' 位學生的回報。' }
   catch(e){ return '連不上雲端，請稍後再試。' }
 }
+/* ---------- 登入關卡 ----------
+   GATE：null＝放行；其他值代表要顯示的畫面（claim 舊連結註冊、login、join、wait、forgot…）。
+   後端的 Config 沒有打開 requireLogin（或還是舊版後端）時，一律放行，和以前一樣。 */
+let GATE=null, MODE=load(MKEY)||{on:false};
+const mailRef=()=>{ const m=/^#(verify|reset)-([a-z0-9]{8,64})$/i.exec(location.hash); return m?{v:m[1].toLowerCase(),key:m[2]}:null };
+async function checkGate(){
+  const l=linkInfo(), s=sess(); let r=null;
+  try{ r=await jget('action=status'+(l?'&code='+l.code:'')) }catch(e){}
+  if(!r||r.error){ if(l&&!P||(!l&&!P&&MODE.on)) GATE={v:'neterr'}; return }   // 連不上：這台裝置有進度就先讓學生背
+  MODE=r.auth?{auth:true,on:!!r.on,mail:!!r.mail}:{on:false}; save(MKEY,MODE);
+  if(!MODE.on||special()) return;
+  if(l){ if(r.link==='claimed'&&s&&P) return;   // 登入過期但有進度：可以繼續背，首頁會提醒重新登入
+    GATE={v:r.link==='open'?'claim':r.link==='claimed'?'login':r.link==='closed'?'closed':'unknown',claimed:r.link==='claimed'} }
+  else if(!P) GATE=s?{v:'login',account:s.account}:{v:load(WKEY)?'wait':'hello'};
+}
 function boot(){
-  if(parentCode()){ loadParent().then(render); render(); return }
+  GATE=null;
+  if(parentRef()){ loadParent().then(render); render(); return }
+  if(mailRef()){ GATE=mailRef(); booting=false; render(); return }
   if(!cloud){ render(); return }
   const c=load(DKEY); if(normData(c)){ EMBED=c; loadOff() }
-  const l=linkInfo(); booting=!!l&&!P; dataState='loading';
+  const l=who(), s=live(); booting=!!l&&!P||(!s&&!!linkInfo()&&!(sess()&&P)&&MODE.on); dataState='loading';
+  if(s&&s.must) GATE={v:'must'};
   render();
+  const early=()=>{ if(GATE&&!(S&&view==='session')){ booting=false; if(!typing()) render() } };
   const jobs=[cloudLoadData().then(()=>{ dataState='ok' },()=>{ dataState='err' })];
-  if(l) jobs.push(pullProfile());
-  if(location.hash==='#teacher'&&T.secret) jobs.push(fetchReports().then(m=>{ uiFlag.msg=m }));
-  Promise.all(jobs.map(p=>p.catch(()=>{}))).then(()=>{ booting=false; if(P&&P.code){ pushReport(); flushAnswers() } if(!(S&&view==='session')&&!typing()) render() });
+  if(s){ if(!GATE) jobs.push(pullProfile().then(()=>sess()&&sess().expired?checkGate():0).then(early)) }
+  else jobs.push(checkGate().then(()=>{ if(GATE) return early(); if(l) return pullProfile().then(early) }));
+  if(location.hash==='#teacher'&&T.secret) jobs.push(fetchReports().then(m=>{ uiFlag.msg=m }),loadAccts());
+  Promise.all(jobs.map(p=>p.catch(()=>{}))).then(()=>{ booting=false; if(P&&P.code&&!GATE){ pushReport(); flushAnswers(); if(live()&&P.ts>cloudTs) schedulePush() } if(!(S&&view==='session')&&!typing()) render() });
 }
 /* 使用者正在輸入時，背景載入完成不要重畫，免得打到一半的字不見 */
-const typing=()=>{ const a=document.activeElement; return !!(a&&app.contains(a)&&a.matches('input[type=text],textarea')&&a.value) };
+const typing=()=>{ const a=document.activeElement; return [...app.querySelectorAll('.gate form input')].some(x=>x.type!=='radio'&&x.value!==x.defaultValue)||!!(a&&app.contains(a)&&a.matches('input[type=text],input[type=password],input[type=email],textarea')&&a.value) };
 loadProfile();
 let S=null;                // 目前的練習 session
 let view='home', uiFlag={};  // uiFlag: 臨時狀態(展開的項目、確認重設…)
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function lvl(){ const l=linkInfo(); return P?P.level:(l?l.level:(location.hash==='#kid'?'kid':'teen')) }
+function lvl(){ const l=who(); return P?P.level:(l?l.level:(location.hash==='#kid'?'kid':'teen')) }
 function applyLevel(){ document.documentElement.setAttribute('data-level',lvl()) }
 function logOf(t){ return P.log[t]||(P.log[t]={nw:0,rv:0,ok:0,tot:0}) }
 
@@ -1092,9 +1178,103 @@ function dueText(c){
   return d<=0?'今天要複習':d===1?'明天複習':d+' 天後複習';
 }
 
+/* ---------- 畫面：註冊、登入、帳號 ---------- */
+const fld=(id,lab,o)=>`<div class="fld"><label for="${id}">${lab}</label><input type="${o.type||'text'}" id="${id}" name="${id}" maxlength="${o.max||128}" ${o.opt?'':'required'} ${o.min?`minlength="${o.min}"`:''} autocomplete="${o.ac||'off'}" autocapitalize="none" spellcheck="false" value="${esc(o.val||'')}">${o.note?`<span class="note">${o.note}</span>`:''}</div>`;
+const F={
+  acc:()=>fld('account','帳號',{max:20,ac:'username',note:'3 到 20 個字，只能用小寫英文、數字或底線。'}),
+  accIn:v=>fld('account','帳號',{max:20,ac:'username',val:v}),
+  pw:()=>fld('password','密碼',{type:'password',min:6,ac:'new-password',note:'至少 6 個字。'})+fld('password2','再輸入一次密碼',{type:'password',min:6,ac:'new-password'}),
+  pwNew:()=>fld('password','新密碼',{type:'password',min:6,ac:'new-password',note:'至少 6 個字。'})+fld('password2','再輸入一次新密碼',{type:'password',min:6,ac:'new-password'}),
+  pwIn:t=>fld('old',t||'密碼',{type:'password',ac:'current-password'}),
+  mail:()=>fld('email','Email（選填）',{type:'email',max:100,opt:1,ac:'email',note:MODE.mail?'忘記密碼時可以自己重設，也可以填家長的。':'之後開放寄信重設密碼時會用到，也可以填家長的。'})
+};
+const PRIV='<details><summary class="note">我們會存哪些資料</summary><p class="note" style="margin-top:8px">姓名、帳號、加密後的密碼、有填的 Email，還有背單字的紀錄。用途是登入、出功課，以及讓老師和家長看進度。想刪除時，請告訴老師。</p></details>';
+function viewGate(){
+  const g=GATE, err=`<p class="note err-line" role="alert">${esc(uiFlag.err||'')}</p>`;
+  const go=(t,a)=>`<button class="btn" type="submit" >${t}</button>`;
+  const page=(t,body,back)=>`<div class="wrap gate">${back?`<div class="topbar"><button class="back" data-a="gate" data-v="${back}" aria-label="返回">${IC.back}</button></div>`:''}<div class="toprow"><h1 class="title">${t}</h1>${themeSeg()}</div>${body}</div>`;
+  const form=(name,inner)=>`<form class="card stack" data-form="au-${name}">${inner}</form>`;
+  const alt=(...x)=>`<div class="gate-alt">${x.filter(Boolean).map(([v,t])=>`<button type="button" class="linkbtn" data-a="gate" data-v="${v}">${t}</button>`).join('')}</div>`;
+  const home=g.back||(linkInfo()?(g.claimed?'login':'claim'):'hello');
+  const info=t=>`<p class="lead">${t}</p>`;
+  if(g.v==='claim') return page('註冊帳號',info('從現在起，每日單字改用帳號登入。請取一個帳號和密碼，原本的進度、連續天數和功課都會留著。')
+    +form('claim',F.acc()+F.pw()+F.mail()+err+go('註冊並開始')+PRIV)+alt(['login','已經有帳號，直接登入']));
+  if(g.v==='login') return page('登入',(g.claimed?info('這個連結已經註冊過了，請用當時取的帳號登入。如果不是你註冊的，請告訴老師。'):'')
+    +(g.msg?`<p class="banner ok" role="status">${esc(g.msg)}</p>`:'')
+    +form('login',F.accIn(g.account)+F.pwIn()+err+go('登入'))+alt(['forgot','忘記密碼'],linkInfo()?0:['join','我是新學生，要註冊']),g.back||(linkInfo()?(g.claimed?'':'claim'):'hello'));
+  if(g.v==='hello') return page('每日單字',`<div class="card stack"><p class="lead">登入後，換手機或電腦也能接著背。</p>
+    <button class="btn" data-a="gate" data-v="login">登入</button><button class="btn outline" data-a="gate" data-v="join">我是新學生，要註冊</button>
+    <p class="note">老師給過你專屬連結的話，請直接打開那個連結註冊，原本的進度才會接上。</p></div>${alt(['skip','先不登入，在這台裝置練習'])}`);
+  if(g.v==='join') return page('新學生註冊',info('送出後，要等老師開通才能登入。')
+    +form('join',fld('name','姓名',{max:20,ac:'name',note:'填真實姓名，老師才知道是誰。'})+`<fieldset><legend>介面</legend>
+      <label class="choice"><input type="radio" name="lv" value="kid" ><span>國小</span></label>
+      <label class="choice"><input type="radio" name="lv" value="teen" checked><span>國中・高中</span></label></fieldset>`
+      +F.acc()+F.pw()+F.mail()+err+go('送出註冊')+PRIV)+alt(['login','已經有帳號，直接登入']),home);
+  if(g.v==='wait') return page('等老師開通',`<div class="card stack"><p>已經收到註冊${load(WKEY)?`，你的帳號是 <b>${esc(load(WKEY))}</b>`:''}。請告訴老師，開通後就能登入。</p>
+    <button class="btn" data-a="gate" data-v="login">已經開通，去登入</button><button class="btn outline" data-a="gate" data-v="skip">先在這台裝置練習</button>
+    <p class="note">現在先背的字會留在這台裝置，開通後第一次登入時會接到你的帳號。</p></div>`);
+  if(g.v==='forgot') return page('忘記密碼',MODE.mail?(g.sent?`<div class="card stack"><p role="status">有留信箱而且確認過的話，信已經寄出，請在 30 分鐘內點信裡的連結。</p><p class="lead">沒收到的話，請看一下垃圾信匣，或請老師幫你重設。</p></div>`
+    :info('輸入帳號，我們會寄重設連結到你留的信箱。沒留信箱的話，請老師幫你重設。')+form('forgot',F.accIn()+err+go('寄重設連結')))
+    :'<div class="card stack"><p>請告訴老師，老師會給你一組臨時密碼。用臨時密碼登入後，再設定自己的新密碼。</p></div>','login');
+  if(g.v==='must') return page('設定新密碼',info('你剛用臨時密碼登入，請設定自己的新密碼。')+form('changepw',F.pwNew()+err+go('儲存新密碼'))+alt(['logout','登出']));
+  if(g.v==='changepw') return page('改密碼',form('changepw',F.pwIn('原本的密碼')+F.pwNew()+err+go('儲存新密碼'))+`<p class="note">改好之後，其他裝置要用新密碼重新登入。</p>`,'close');
+  if(g.v==='email'){ const s=sess()||{};
+    return page('設定 Email',(s.email?info(`目前是 ${esc(s.email)}，${s.emailOk?'已經確認。':'還沒確認。請到信箱點確認連結。'}`):info('留了信箱，忘記密碼時就能自己重設。'))
+    +(g.msg?`<p class="banner ok" role="status">${esc(g.msg)}</p>`:'')
+    +form('email',fld('email','新的 Email',{type:'email',max:100,ac:'email',note:'會寄一封確認信，點過才算數。'})+F.pwIn('你的密碼')+err+go('寄確認信')),'close') }
+  if(g.v==='switch'){ const cur=sess(), o=Object.values(AU.by);
+    return page('切換帳號',`<div class="card stack">${o.map(x=>`<button class="btn ${cur&&cur.code===x.code?'':'outline'}" data-a="use" data-c="${esc(x.code)}">${esc(x.name||x.account)}（${esc(x.account)}）${cur&&cur.code===x.code?'・目前':''}</button>`).join('')}</div>${alt(['login','登入其他帳號'])}`,'close') }
+  if(g.v==='verify') return page('確認信箱',g.done?`<div class="card stack"><p role="status">信箱確認好了，帳號是 <b>${esc(g.done)}</b>。以後忘記密碼，就能用這個信箱重設。</p><button class="btn" data-a="gate" data-v="front">回每日單字</button></div>`
+    :form('verify','<p>按下面的按鈕，把這個信箱設為每日單字帳號的信箱。</p>'+err+go('確認這個信箱')));
+  if(g.v==='reset') return page('重設密碼',form('reset',F.pwNew()+err+go('儲存新密碼')));
+  if(g.v==='closed') return page('連結已停用',info('這個連結已經停用，請向老師詢問。')+alt(['login','已經有帳號，直接登入']));
+  if(g.v==='unknown') return page('找不到這個連結',info('老師的名單裡沒有這個連結，請向老師確認網址。')+alt(['login','已經有帳號，直接登入']));
+  return page('每日單字',`<div class="card stack"><p>現在讀不到雲端的進度，請確認網路後再試一次。</p><p class="lead">為了保護原本的進度，沒讀到之前不會開新的紀錄。</p><button class="btn" data-a="retry">再試一次</button></div>`);
+}
+/* 登入或註冊成功：記住憑證，切到那個帳號 */
+function signedIn(r){
+  AU.by[r.code]={token:r.token,code:r.code,account:r.account,name:r.name,level:r.level,email:r.email,emailOk:r.emailOk,must:r.must,fresh:true}; AU.cur=r.code; saveAU();
+  MODE.auth=true; if(r.mail!==undefined) MODE.mail=r.mail; save(MKEY,MODE);
+  const l=linkInfo(); if(!l||l.code!==r.code) history.replaceState(null,'',location.pathname+location.search);
+  restart();
+}
+function restart(){ loadOff(); loadProfile(); S=null; view='home'; uiFlag={}; HOMEMSG=''; boot() }
+let HOMEMSG='';
+async function logout(){
+  const s=sess(); if(!s) return; clearTimeout(pushT);
+  const ok=live()&&P?await pushProfile():!P, left=(load(alogKey())||[]).length;
+  if(ok&&!left&&!s.must) save(PKEY,null);                     // 雲端已經有了才清掉這台裝置的
+  jpost({action:'logout',token:s.token}).catch(()=>{});
+  delete AU.by[s.code]; if(AU.cur===s.code) AU.cur=''; saveAU(); restart();
+}
+const AUF={
+  async claim(v){ const l=linkInfo(); const r=await jpost({action:'register',code:l.code,level:l.level,account:v.account,password:v.password,email:v.email},30000); if(r.claimed) GATE={v:'login',claimed:true}; return r.ok?signedIn(r):r },
+  async join(v){ const r=await jpost({action:'register',name:v.name,level:v.lv,account:v.account,password:v.password,email:v.email},30000); if(!r.ok) return r; save(WKEY,v.account); GATE={v:'wait'} },
+  async login(v){ const r=await jpost({action:'login',account:v.account,password:v.old},30000); if(r.pending){ save(WKEY,v.account); GATE={v:'wait'}; return } return r.ok?signedIn(r):r },
+  async forgot(v){ const r=await jpost({action:'forgot',account:v.account},30000); if(!r.ok) return r; GATE={v:'forgot',sent:true} },
+  async changepw(v){ const s=sess(), r=await jpost({action:'changePw',token:s.token,old:v.old,password:v.password},30000); if(!r.ok) return r; s.must=false; delete s.expired; saveAU(); HOMEMSG='密碼改好了。'; const m=HOMEMSG; restart(); HOMEMSG=m; render() },
+  async email(v){ const s=sess(), r=await jpost({action:'setEmail',token:s.token,email:v.email,password:v.old},30000); if(!r.ok) return r; s.email=r.email; s.emailOk=r.emailOk; saveAU(); GATE={v:'email',msg:r.mailed?'確認信寄出了，請到信箱點連結。':'信箱存好了，但今天的寄信次數用完，確認信要明天再寄。'} },
+  async verify(){ const r=await jpost({action:'verifyMail',key:GATE.key},30000); if(!r.ok) return r; Object.values(AU.by).forEach(x=>{ if(x.account===r.account) x.emailOk=true }); saveAU(); GATE.done=r.account },
+  async reset(v){ const r=await jpost({action:'resetByMail',key:GATE.key,password:v.password},30000); if(!r.ok) return r;
+    Object.values(AU.by).forEach(x=>{ if(x.account===r.account) x.expired=true }); saveAU(); history.replaceState(null,'',location.pathname+location.search); loadProfile(); GATE={v:'login',account:r.account,msg:'新密碼存好了，請重新登入。'} }
+};
+async function auSubmit(name,f){
+  if(uiFlag.busy) return;
+  const v={}; [...f.elements].forEach(e=>{ if(e.name&&(e.type!=='radio'||e.checked)) v[e.name]=/^(password|password2|old)$/.test(e.name)?e.value:e.value.trim() });
+  if(v.account) v.account=v.account.toLowerCase();
+  let err='';
+  if((name==='claim'||name==='join')&&!/^[a-z0-9_]{3,20}$/.test(v.account)) err='帳號要 3 到 20 個字，只能用小寫英文、數字或底線。';
+  else if('password2' in v&&v.password.length<6) err='密碼至少要 6 個字。';
+  else if('password2' in v&&v.password!==v.password2) err='兩次輸入的密碼不一樣，請再輸入一次。';
+  const line=f.querySelector('.err-line'), btn=f.querySelector('[type=submit]'), txt=btn.textContent; line.textContent=err; if(err) return;
+  const g0=GATE; uiFlag.busy=true; btn.disabled=true; btn.textContent='處理中…'; let r;
+  try{ r=await AUF[name](v) }catch(e){ r={error:netErr(e)} }
+  if(!uiFlag.busy) return;                                     // 已經換到別的畫面
+  uiFlag={}; if(r&&r.error&&GATE===g0&&f.isConnected){ line.textContent=r.error; btn.disabled=false; btn.textContent=txt } else{ if(r&&r.error) uiFlag.err=r.error; render() }
+}
 /* ---------- 畫面：設定 / 首頁 ---------- */
 function viewSetup(){
-  const li=linkInfo(), lv=li?li.level:((location.hash==='#kid')?'kid':'teen');
+  const li=who(), lv=li?li.level:((location.hash==='#kid')?'kid':'teen');
   return `<div class="wrap"><div class="toprow"><h1 class="title">每日單字</h1>${themeSeg()}</div>
   <form class="card stack" data-form="setup">
     <label for="nick">你的暱稱</label>
@@ -1134,6 +1314,14 @@ const coverOf=id=>COVERS[[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%COVE
 const coverHTML=s=>`<div class="cover" style="background:${coverOf(s.id)}"><span>${esc(s.name)}</span></div>`;
 const setProg=s=>{ const n=s.items.length, l=s.items.filter(x=>P.cards[x.id]).length; return {n,l,pct:n?Math.round(l/n*100):0} };
 
+/* 首頁上的帳號提醒：登入過期，或還沒登入 */
+function acctNote(){
+  const s=sess(), b=(v,t)=>`<button class="btn soft" data-a="gate" data-v="${v}">${t}</button>`;
+  if(HOMEMSG) return `<p class="banner ok" role="status">${esc(HOMEMSG)}</p>`;
+  if(s&&s.expired) return `<div class="card stack"><p>登入已經過期。可以繼續背，重新登入後才會存到雲端。</p>${b('relogin','重新登入')}</div>`;
+  if(MODE.on&&!s&&!linkInfo()) return `<div class="card stack"><p>你還沒登入，進度只留在這台裝置。</p>${load(WKEY)?b('login','已經開通，去登入'):b('hello','登入或註冊')}</div>`;
+  return '';
+}
 /* ---------- 畫面：首頁 ---------- */
 function viewHome(){
   ensureDone();
@@ -1211,7 +1399,7 @@ function viewHome(){
     </figure>
     <div class="hm-head"><h2>今日任務</h2><small>${esc(P.nick)}　/　${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日　週${WD[d.getUTCDay()]}</small></div>
     ${items.length?`<div class="hm-nums"><div><small>新字</small><b>${pl.nw.length}</b></div><div><small>複習</small><b>${pl.rev.length}</b></div><div><small>未學</small><b>${counts.new}</b></div></div>`:''}
-    <div class="hm-status" role="status">${status}</div>
+    ${acctNote()}<div class="hm-status" role="status">${status}</div>
     ${action?`<div class="hm-go">${action.replace('class="hm-start','class="hm-go-btn')}</div>`:''}
     <div class="hm-links">${links}</div>
     ${daily}
@@ -1272,7 +1460,7 @@ function viewMe(){
   const sc=streakCount();
   const tile=(a,cls,ic,txt)=>`<button data-a="${a}"><span class="tile ${cls}">${ic}</span>${txt}</button>`;
   return `<div class="wrap fluid"><div class="g2 me"><div class="col">
-    <div class="me-hero">${IC.avatar}<h1 class="me-name">${esc(P.nick)}</h1>${P.code?`<div class="note">代碼：${esc(P.code)}</div>`:''}
+    <div class="me-hero">${IC.avatar}<h1 class="me-name">${esc(P.nick)}</h1>${sess()?`<div class="note">帳號：${esc(sess().account)}</div>`:P.code?`<div class="note">代碼：${esc(P.code)}</div>`:''}
       <button class="pill-s" style="border:0;font:inherit;font-weight:700;cursor:pointer;margin-top:8px" data-a="cal">打卡 ${sc} 天 ›</button></div>
     <div class="card"><div class="sc">${tile('books','t1',IC.book,'單字本')}${tile('browse','t2',IC.list,'功課單字')}${tile('cal','t3',IC.cal,'打卡日曆')}${tile('report','t4',IC.send,'回報老師')}</div></div></div>
     <div class="col">${trailCard()}<div class="card menu">
@@ -1290,6 +1478,10 @@ function viewMe(){
       ${P.code?'':`<div class="mrow"><span>介面</span><span class="row" style="gap:8px">
         <button class="btn ghost small ${P.level==='kid'?'on':''}" data-a="level" data-v="kid" aria-pressed="${P.level==='kid'}">國小</button>
         <button class="btn ghost small ${P.level==='teen'?'on':''}" data-a="level" data-v="teen" aria-pressed="${P.level==='teen'}">國中・高中</button></span></div>`}
+      ${sess()?`<div class="mrow"><span>密碼</span><button class="btn ghost small" data-a="gate" data-v="changepw">改密碼</button></div>
+      ${MODE.mail?`<div class="mrow"><span>Email<span class="hm-ln">${sess().email?esc(sess().email)+(sess().emailOk?'':'，還沒確認'):'忘記密碼時可以自己重設'}</span></span><button class="btn ghost small" data-a="gate" data-v="email">${sess().email?'修改':'設定'}</button></div>`:''}
+      <div class="mrow"><span>帳號</span><span class="row" style="gap:8px"><button class="btn ghost small" data-a="gate" data-v="switch">切換帳號</button><button class="btn ghost small" data-a="gate" data-v="logout">登出</button></span></div>`
+      :MODE.on&&!linkInfo()?'<div class="mrow"><span>帳號</span><button class="btn ghost small" data-a="gate" data-v="hello">登入或註冊</button></div>':''}
       ${uiFlag.reset
         ? `<div class="mrow"><span class="note">${P.code?'清除所有學習紀錄？雲端的紀錄也會一起清掉。':'清除這個裝置上的所有紀錄？'}</span><span class="row"><button class="btn small" data-a="reset-yes">確定清除</button><button class="btn ghost small" data-a="reset-no">取消</button></span></div>`
         : `<div class="mrow"><span>重設學習紀錄</span><button class="btn ghost small" data-a="reset">重設</button></div>`}
@@ -1579,7 +1771,7 @@ function buildDoc(){
 }
 function linkUrls(lk){
   const base=/^https?:/.test(location.href)?location.href.split('#')[0]:'';
-  return {s:base+'#'+lk.lv+'-'+lk.code, p:base+'#parent-'+lk.code};
+  return {s:base+'#'+lk.lv+'-'+lk.code, p:base+'#parent-'+(lk.key||lk.code)};
 }
 async function copyText(t){
   try{ await navigator.clipboard.writeText(t); return true }catch(e){}
@@ -1588,11 +1780,12 @@ async function copyText(t){
 }
 /* ---------- 家長頁(只讀) ---------- */
 let PV={state:'idle',data:null};
-const parentCode=()=>{ const m=/^#parent-([a-z0-9]{1,16})$/i.exec(location.hash); return m?m[1].toLowerCase():null };
+/* 新的家長連結是 24 個隨機字，和學生代碼無關；舊的是代碼，老師換發之前都還能看 */
+const parentRef=()=>{ const m=/^#parent-([a-z0-9]{1,32})$/i.exec(location.hash); return m?m[1].toLowerCase():null };
 async function loadParent(){
-  const c=parentCode(); if(!c||!cloud){ PV={state:cloud?'idle':'nocloud',data:null}; return }
+  const c=parentRef(); if(!c||!cloud){ PV={state:cloud?'idle':'nocloud',data:null}; return }
   PV={state:'loading',data:null};
-  try{ const r=await jget('action=child&code='+c); PV=r&&r.rows?{state:'ok',data:r}:{state:'empty',data:null} }catch(e){ PV={state:'err',data:null} }
+  try{ const r=await jget('action=child&'+(c.length>16?'key=':'code=')+c); PV=r&&r.gone?{state:'gone',data:null}:r&&r.error?{state:'err',data:null}:r&&r.rows?{state:'ok',data:r}:{state:'empty',data:null} }catch(e){ PV={state:'err',data:null} }
 }
 function edition(title){
  return `<div class="edition"><div><strong>The Daily Word</strong><small>${title}</small></div><svg viewBox="0 0 280 82" aria-hidden="true"><circle cx="195" cy="28" r="19" fill="var(--accent)"/><path fill="currentColor" opacity=".23" d="M0 82L78 43 96 50 151 7 178 40 227 22 280 55V82Z"/><path fill="currentColor" opacity=".55" d="M28 82L99 54 133 65 181 39 230 57 280 29V82Z"/><path fill="currentColor" d="M0 82Q84 54 151 71L230 50 280 66V82Z"/><path stroke="var(--bg)" fill="none" d="M93 82Q176 70 202 62T280 71"/></svg></div>`;
@@ -1602,6 +1795,7 @@ function viewParent(){
   if(PV.state==='nocloud') return head('孩子的單字進度')+'<p class="lead">這個頁面需要雲端版才能顯示進度。</p></div>';
   if(PV.state==='loading'||PV.state==='idle') return head('孩子的單字進度')+loader('正在讀取學習進度')+'</div>';
   if(PV.state==='err') return head('孩子的單字進度')+'<p class="lead">暫時連不上，請稍後重新整理。</p></div>';
+  if(PV.state==='gone') return head('孩子的單字進度')+'<p class="lead">這個連結已經換新了，請向老師拿新的家長連結。</p></div>';
   if(PV.state==='empty') return head('孩子的單字進度')+'<p class="lead">還沒有紀錄。孩子打開自己的連結、背完一次之後，這裡就會出現進度。</p></div>';
   const d=PV.data, rows=d.rows, by={}; rows.forEach(r=>{ by[r.d]=r });
   const t=todayStr(), last=rows[0], rd=last.rd||[], tr=by[t];
@@ -1659,14 +1853,15 @@ function officialAdmin(){
 }
 function hwAdmin(rows){
   const codes=[...new Set(rows.map(r=>r.c).filter(Boolean).concat(Object.keys(OFF.hw).filter(k=>k!=='*')))];
+  const nm=c=>{ const x=TA&&TA.students.find(s=>s.code===c); return x?stuName(x):c };
   const keys=Object.keys(OFF.hw).sort((a,b)=>a==='*'?-1:b==='*'?1:a.localeCompare(b));
-  const list=keys.map(k=>`<div class="stack" style="gap:8px"><b>${k==='*'?'全部學生':esc(k)}</b>${OFF.hw[k].map(h=>{ const s=OFF.sets.find(x=>x.id===h.set);
+  const list=keys.map(k=>`<div class="stack" style="gap:8px"><b>${k==='*'?'全部學生':esc(nm(k))}</b>${OFF.hw[k].map(h=>{ const s=OFF.sets.find(x=>x.id===h.set);
     return `<div class="row between"><span>${s?esc(s.name)+` <span class="note">${s.items.length} 個字</span>`:'（單字本已刪除）'}</span><button class="btn ghost small" data-a="hwdel" data-code="${esc(k)}" data-id="${h.id}">取消</button></div>` }).join('')}</div>`).join('');
   return `<div class="card stack"><h2>出功課</h2>
-    <p class="note">輸入學生代碼（專屬連結裡 kid- 或 teen- 後面那段），選一本單字本，那位學生發布後就會有每日任務（新字＋複習）。代碼輸入 * 代表全部學生。沒有指派功課的學生，一進去沒有一定要背的字。</p>
+    <p class="note">${TA?'選學生和單字本，那位學生發布後就會有每日任務（新字＋複習）。':'輸入學生代碼（專屬連結裡 kid- 或 teen- 後面那段），選一本單字本，那位學生發布後就會有每日任務（新字＋複習）。代碼輸入 * 代表全部學生。'}沒有指派功課的學生，一進去沒有一定要背的字。</p>
     <form class="row" data-form="hwadd">
-      <input type="text" id="hwcode" name="hwcode" list="hwcodes" maxlength="16" placeholder="學生代碼，或 *" autocomplete="off" autocapitalize="none" style="flex:1 1 150px" aria-label="學生代碼">
-      <datalist id="hwcodes">${codes.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+      ${TA?`<select id="hwcode" name="hwcode" style="flex:1 1 150px" aria-label="學生"><option value="">選學生</option><option value="*">全部學生</option>${[...new Set(TA.students.map(x=>x.code).concat(codes))].map(c=>`<option value="${esc(c)}">${esc(nm(c))}</option>`).join('')}</select>`:`<input type="text" id="hwcode" name="hwcode" list="hwcodes" maxlength="16" placeholder="學生代碼，或 *" autocomplete="off" autocapitalize="none" style="flex:1 1 150px" aria-label="學生代碼">
+      <datalist id="hwcodes">${codes.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`}
       <select name="hwset" aria-label="單字本" style="flex:1 1 160px">${OFF.sets.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
       <button class="btn small" type="submit">指派</button></form>
     <p class="note" style="color:var(--bad)" aria-live="polite">${esc(uiFlag.hwerr||'')}</p>
@@ -1721,6 +1916,70 @@ function addOff(sid,o){
   return null;
 }
 /* ---------- 老師：學生詳情（全年逐日統計） ---------- */
+/* ---------- 老師頁：學生帳號 ---------- */
+let TA=null;   // 帳號名單；null＝還沒讀到
+async function loadAccts(){
+  if(!T.secret) return;
+  try{ const r=await jpost({action:'accounts',secret:T.secret},30000); if(r&&r.ok){ TA=r; MODE.auth=true; MODE.on=r.on; MODE.mail=r.mail; save(MKEY,MODE) } else if(r&&!/不認識/.test(r.error||'')) uiFlag.acmsg=r.error }catch(e){ uiFlag.acmsg='連不上雲端，帳號名單沒有更新。' }
+}
+async function teacherIn(){
+  uiFlag.lock='讀取中…'; render();
+  try{ await cloudLoadData() }catch(e){} await loadAccts();
+  const msg=OFF.full?'':(TA?'單字本沒有讀到，請再試一次。':'密碼不對，或連不上雲端。'); uiFlag={lock:msg};
+  if(!msg) uiFlag.msg=await fetchReports(); render();
+}
+const teacherLocked=()=>MODE.on&&!OFF.full;
+function viewTLock(){
+  return `<div class="wrap gate"><div class="toprow"><h1 class="title">老師頁</h1>${themeSeg()}</div>
+    <form class="card stack" data-form="tlock">${`<div class="fld"><label for="tsecret">老師密碼</label><input type="password" id="tsecret" name="tsecret" autocomplete="current-password" value="${esc(T.secret||'')}" required><span class="note">和試算表 Config 分頁裡的 secret 相同。</span></div>`}
+    <p class="note" role="status">${esc(uiFlag.lock||(T.secret&&dataState==='loading'?'讀取中…':''))}</p><button class="btn" type="submit">進入</button></form></div>`;
+}
+const when=t=>{ if(!t) return '—'; const d=new Date(t); return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes()) };
+const stuName=x=>x.name||x.nick||x.code;
+function acctCard(){
+  if(!MODE.auth) return '';
+  if(!TA) return `<div class="card stack"><h2>學生帳號</h2><p class="note">${esc(uiFlag.acmsg||'輸入老師密碼後，這裡會列出學生帳號。')}</p><div class="row"><button class="btn small" data-a="ac-load">讀取名單</button></div></div>`;
+  const st=TA.students.slice().sort((a,b)=>(!!a.account-!!b.account)||stuName(a).localeCompare(stuName(b),'zh-Hant')), none=st.filter(x=>!x.status);
+  const must=x=>TA.on||TA.codes.includes(x.code), late=TA.on&&TA.since&&Date.now()-TA.since>28*86400000&&none.length;
+  const btn=(a,x,t,c)=>`<button class="btn ${c||'ghost'} small" data-a="ac-${a}" data-c="${esc(x.code||'')}" data-u="${esc(x.account||'')}">${t}</button>`;
+  const ask=(k,x,q,t)=>uiFlag.ask===k+(x.code||x.account)?`<span class="note">${q}</span>${btn(k+'-yes',x,t,' ')}${btn('no',x,'取消')}`:'';
+  const pend=TA.pending.map(p=>`<div class="acct"><p><b>${esc(p.name)}</b>　帳號 ${esc(p.account)}</p><p class="note">${p.level==='kid'?'國小':'國中・高中'}，${when(p.created)} 註冊</p>
+    <div class="row"><select id="ap-${esc(p.account)}" aria-label="${esc(p.name)} 要接到哪位學生" style="flex:1 1 200px"><option value="">新學生</option>${none.map(x=>`<option value="${esc(x.code)}">接到現有學生：${esc(stuName(x))}</option>`).join('')}</select>${btn('approve',p,'開通',' ')}${ask('reject',p,'刪除這筆註冊？','確定刪除')||btn('reject',p,'刪除')}</div></div>`).join('');
+  const rows=st.map(x=>{
+    const state=!x.status?(must(x)?'<span class="flag">還沒註冊</span>':'<span class="note">還不用登入</span>'):x.status==='closed'?'<span class="flag">舊連結已停用</span>':x.status==='off'?'<span class="flag">已停用</span>':x.locked?'<span class="flag">密碼錯太多次，暫時鎖住</span>':x.must?'<span class="flag">等學生改密碼</span>':'<span class="tag known">使用中</span>';
+    const acts=x.account?(ask('unbind',x,'對方會被登出，舊連結可以重新註冊，進度會留著。','確定解除')||ask('reset',x,'原本的密碼會失效。','確定重設')||btn('reset',x,'重設密碼')+btn('unbind',x,'解除綁定')+(x.status==='off'?btn('on',x,'恢復使用'):btn('off',x,'停用')))
+      :x.status==='closed'?btn('on',x,'恢復舊連結'):btn('link',x,'複製學生連結')+btn('off',x,'停用舊連結');
+    return `<div class="acct"><div class="row between"><b>${esc(stuName(x))}</b>${state}</div>
+      <p class="note">${x.account?`帳號 ${esc(x.account)}，${when(x.created)} 註冊，上次登入 ${when(x.last)}${x.email?`，信箱 ${esc(x.email)}${x.emailOk?'':'（還沒確認）'}`:''}`:x.seen?`最近一次背單字 ${esc(mmdd(x.seen))}`:'還沒有學習紀錄'}</p>
+      <div class="row">${acts}${ask('parent',x,'舊的家長連結會失效，要把新的傳給家長。','確定換發')||btn(x.parent?'pcopy':'parent',x,x.parent?'複製家長連結':'換發家長連結')}</div>
+      ${uiFlag.pw&&uiFlag.pw.account===x.account?`<p class="banner ok" role="status">臨時密碼：${esc(uiFlag.pw.password)}</p><p class="note">離開這頁就看不到了。學生登入後要設定自己的新密碼。</p><div class="row">${btn('pwcopy',x,'複製訊息',' ')}</div>`:''}</div>` }).join('');
+  return `<div class="card stack"><div class="row between"><h2>學生帳號</h2><button class="btn ghost small" data-a="ac-load">更新名單</button></div>
+    <p class="note">${TA.on?'已開啟登入：學生要登入才能讀寫進度。':TA.codes.length?'試用中：只有 Config 裡列出的學生要登入。':'還沒開啟登入，舊連結照舊可用。'}${TA.mail?'':'寄信功能還沒開，忘記密碼要由你重設。'}</p>
+    ${late?`<p class="banner no" role="alert">開啟登入已經超過 4 週，還有 ${none.length} 位學生沒註冊。</p>`:''}
+    <p class="note" role="status">${esc(uiFlag.acmsg||'')}</p>
+    ${TA.pending.length?`<h2>等你開通（${TA.pending.length}）</h2>${pend}`:''}
+    <details data-accts ${uiFlag.acOpen===false?'':'open'}><summary><b>所有學生</b> <span class="note">${st.length} 位，${none.length} 位還沒註冊</span></summary>${rows}</details></div>`;
+}
+async function acctAct(a,b){
+  const k=a.slice(3), code=b.dataset.c, account=b.dataset.u, x=TA&&TA.students.find(s=>code?s.code===code:s.account===account);
+  const base=location.href.split('#')[0];
+  if(['reject','unbind','reset','parent'].includes(k)){ uiFlag.ask=k+(code||account); uiFlag.pw=null; return render() }
+  if(k==='no'){ uiFlag.ask=''; return render() }
+  if(k==='load'){ secretVal(); uiFlag.acmsg='讀取中…'; render(); uiFlag.acmsg=''; await loadAccts(); return render() }
+  const cp=async(t,ok)=>{ uiFlag.acmsg=await copyText(t)?ok:'這個環境不能自動複製，請手動複製：'+t; render() };
+  if(k==='link') return cp(base+'#'+(x.level==='kid'?'kid':'teen')+'-'+code,'已複製學生連結。');
+  if(k==='pcopy') return cp(base+'#parent-'+x.parent,'已複製家長連結。');
+  if(k==='pwcopy') return cp(`【每日單字】\n帳號：${account}\n臨時密碼：${uiFlag.pw.password}\n登入後請設定自己的新密碼：\n${base}`,'已複製，可以直接貼到 LINE。');
+  const sel=k==='approve'?app.querySelector('#ap-'+CSS.escape(account)):null;
+  const req={approve:{action:'approve',account,code:sel?sel.value:''},'reject-yes':{action:'reject',account},'unbind-yes':{action:'unbind',code},'reset-yes':{action:'resetPw',account},
+    off:{action:'setAccess',code,off:true},on:{action:'setAccess',code,off:false},'parent-yes':{action:'parentLink',code}}[k]; if(!req) return;
+  const done={approve:'已開通，學生可以登入了。','reject-yes':'已刪除這筆註冊。','unbind-yes':'已解除綁定，請學生再打開原本的連結註冊一次。',off:'已停用。',on:'已恢復。','parent-yes':'已換發，請按「複製家長連結」傳給家長。'}[k]||'';
+  uiFlag.ask=''; uiFlag.acmsg='處理中…'; render(); let r;
+  try{ r=await jpost(Object.assign(req,{secret:T.secret}),30000) }catch(e){ r={error:netErr(e)} }
+  if(r.ok&&k==='reset-yes') uiFlag.pw=r;
+  await loadAccts(); uiFlag.acmsg=r.ok?done:'沒有成功：'+(r.error||'未知原因'); render();
+}
+
 const HIST={};   // code -> {state:'loading'|'ok'|'err', ...}
 async function loadHist(code){
   HIST[code]={state:'loading'};
@@ -1793,6 +2052,7 @@ function viewTDetail(){
     </div></div>`;
 }
 function viewTeacher(){
+  if(teacherLocked()) return viewTLock();
   if(uiFlag.tdet) return viewTDetail();
   if(uiFlag.tset) return viewTSet();
   const t=todayStr(), latest={};
@@ -1803,7 +2063,7 @@ function viewTeacher(){
   return `<div class="wrap wide"><div class="toprow"><h1 class="title">老師頁</h1>${themeSeg()}</div>
   <div class="desk-summary"><div><b>${rows.length}</b><span>曾回報學生</span></div><div><b>${rows.filter(r=>r.d===t).length}</b><span>今日回報</span></div><div><b>${OFF.sets.length}</b><span>單字本</span></div></div>
   <div class="g2 tmain">
-  <div class="col">${pubCard()}${officialAdmin()}${hwAdmin(rows)}</div>
+  <div class="col">${pubCard()}${acctCard()}${officialAdmin()}${hwAdmin(rows)}</div>
   <div class="col"><div class="card stack"><h2>學生回報</h2>
     <p class="note">學生按「回報給老師」複製的文字，貼在下面（可一次貼多位）。</p>
     <textarea id="paste" placeholder="貼上學生傳來的回報…" aria-label="貼上學生回報"></textarea>
@@ -1831,7 +2091,7 @@ function viewTeacher(){
     ${uiFlag.linkerr?`<p class="note" style="color:var(--bad)">${esc(uiFlag.linkerr)}</p>`:''}
     ${uiFlag.warn?`<p class="banner no" role="alert">${esc(uiFlag.warn)}</p>`:''}
     ${Object.keys(T.codes||{}).length?`<details data-codes ${uiFlag.codesOpen?'open':''}><summary><b>已產生過的代碼</b> <span class="note">${Object.keys(T.codes).length} 個</span></summary><div class="stack" style="gap:4px;margin-top:6px">${Object.entries(T.codes).sort((a,b)=>a[0].localeCompare(b[0])).map(([c,v])=>`<div class="row" style="gap:8px;align-items:center"><span style="flex:1 1 auto">${esc(c)}${v.who?`（${esc(v.who)}）`:''}・${v.lv==='kid'?'國小':'國中高中'}</span>${uiFlag.delc===c?`<span class="note">刪除這個代碼？</span><button class="btn small" data-a="delc-yes" data-c="${esc(c)}">確定</button><button class="btn ghost small" data-a="delc-no">取消</button>`:`<button class="btn ghost small" data-a="delc" data-c="${esc(c)}" aria-label="刪除代碼 ${esc(c)}">刪除</button>`}</div>`).join('')}</div>${uiFlag.delmsg?`<p class="note" aria-live="polite">${esc(uiFlag.delmsg)}</p>`:''}</details>`:''}
-    <p class="note">這個連結只用來區分是誰，不是密碼。進度存在學生自己的手機或電腦裡，換裝置會從頭開始，老師看到的進度來自學生的回報。</p></div></div>
+    <p class="note">${MODE.on?'學生第一次打開連結時，要自己註冊帳號和密碼。':'這個連結只用來區分是誰，不是密碼。'}進度會跟著學生存到雲端，換裝置也能接著背。</p></div></div>
   </div></div>`;
 }
 
@@ -1839,7 +2099,8 @@ function viewTeacher(){
 const app=document.getElementById('app');
 function route(){
   if(location.hash==='#teacher') return 'teacher';
-  if(parentCode()) return 'parent';
+  if(parentRef()) return 'parent';
+  if(GATE&&!(view==='session'&&S)) return 'gate';
   if(!P) return 'setup';
   return view==='teacher'||view==='setup'?'home':view;
 }
@@ -1853,11 +2114,12 @@ function render(){
   const y0=window.scrollY;
   /* 給動畫用的情境：是不是同一頁、測驗走到哪一步 */
   const qe=v==='session'&&S?S.queue[0]:null, sameQ=!!qe&&qe===lastQ&&app.dataset.page==='session';
-  const fx={page:v,step:!qe?'':S.phase==='fb'?'fb':sameQ&&S.phase===lastPhase?'hint':'new',ok:!!(qe&&S.last&&S.last.correct),combo:qe?S.combo||0:0,changed:v==='flip'&&uiFlag.fi!==lastFi?'flip':'',dir:(uiFlag.fi||0)<(lastFi||0)?-1:1};
+  const fx={page:v==='gate'?'setup':v,step:!qe?'':S.phase==='fb'?'fb':sameQ&&S.phase===lastPhase?'hint':'new',ok:!!(qe&&S.last&&S.last.correct),combo:qe?S.combo||0:0,changed:v==='flip'&&uiFlag.fi!==lastFi?'flip':'',dir:(uiFlag.fi||0)<(lastFi||0)?-1:1};
   lastQ=qe; lastPhase=qe?S.phase:''; lastFi=v==='flip'?uiFlag.fi:null;
-  if(booting&&v!=='teacher'){ app.innerHTML='<div class="wrap">'+loader('正在翻開單字本')+'</div>'; lastKey=null; return }
+  if(booting&&v!=='teacher'&&v!=='gate'){ app.innerHTML='<div class="wrap">'+loader('正在翻開單字本')+'</div>'; lastKey=null; return }
   if(v==='parent') html=viewParent();
   else if(v==='teacher') html=viewTeacher();
+  else if(v==='gate') html=viewGate();
   else if(v==='setup') html=viewSetup();
   else if(v==='session'&&S) html=viewSession();
   else if(v==='done'&&S) html=viewDone();
@@ -1876,14 +2138,14 @@ function render(){
     html=html.replace(/<div class="wrap (wide|fluid)">/,m=>m+edition(label));
   }
   if(FX) try{ FX.before(app,fx) }catch(e){}
-  const pageChanged=app.dataset.page!==v;
-  app.dataset.page=v;
+  const pageChanged=app.dataset.page!==(v==='gate'?'setup':v);
+  app.dataset.page=v==='gate'?'setup':v;   // 註冊、登入沿用第一次設定那頁的版面
   app.innerHTML=html;
   if(v==='home'&&window.DWCover) window.DWCover.apply(app.querySelector('.hm-fig'));
   const f=app.querySelector('#ans'); if(f) f.focus();
   const nb=app.querySelector('#nextbtn'); if(nb) nb.focus({preventScroll:true});
   /* 還停留在同一頁時(例如產生連結、切換公開、刪除)，保留捲動位置；換頁或練習換題才回到頁首 */
-  const key=v==='session'?null:v+'|'+(uiFlag.tset||'')+'|'+(uiFlag.setId||'')+'|'+(uiFlag.tdet||'');
+  const key=v==='session'?null:v+'|'+(uiFlag.tset||'')+'|'+(uiFlag.setId||'')+'|'+(uiFlag.tdet||'')+(v==='gate'?GATE.v:'');
   if((key&&key===lastKey)||(sameQ&&v==='session')) window.scrollTo(0,y0); else window.scrollTo(0,0);
   /* 換頁後把閱讀焦點帶到新頁標題，報讀軟體才知道畫面換了 */
   if(pageChanged&&lastKey!==undefined&&!f&&v!=='session'&&!app.contains(document.activeElement)){ const h=app.querySelector('h1'); if(h){ h.tabIndex=-1; h.focus({preventScroll:true}) } }
@@ -1906,7 +2168,7 @@ app.addEventListener('input',e=>{
   if(k==='books') findBooks(e.target.value); else if(k==='words'){ uiFlag.q=e.target.value; findWords() }
 });
 let lastKey, prevView='home', setFrom='home';
-function go(v){ view=v; uiFlag.msg=''; uiFlag.err=''; render() }
+function go(v){ view=v; HOMEMSG=''; uiFlag.msg=''; uiFlag.err=''; render() }
 
 app.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]'); if(!b) return;
@@ -1916,6 +2178,17 @@ app.addEventListener('click',async e=>{
   if(a==='motion'||a==='sfx'){ save(a==='motion'?'vocab-motion':'vocab-sfx',b.dataset.v==='1'?'on':'off'); FX.config({motion:fxPref(),sfx:sfxPref()}); render(); if(a==='sfx') FX.play('ok',3); return }
   if(a==='more') return showMore(b);
   if(a==='retry') return boot();
+  if(a==='gate'){
+    const g=b.dataset.v; uiFlag={};
+    if(g==='logout'){ b.disabled=true; return logout() }
+    if(g==='skip'||g==='close'){ GATE=null; view=g==='close'?'me':'home' }
+    else if(g==='front'){ history.replaceState(null,'',location.pathname+location.search); return restart() }
+    else if(g==='relogin') GATE={v:'login',account:sess()&&sess().account,back:'skip'};
+    else GATE={v:g,back:g==='login'&&GATE&&GATE.v==='switch'?'close':'',claimed:g==='login'&&!!(GATE&&GATE.claimed)};
+    return render();
+  }
+  if(a==='use'){ AU.cur=b.dataset.c; saveAU(); history.replaceState(null,'',location.pathname+location.search); return restart() }
+  if(a.startsWith('ac-')) return acctAct(a,b);
   if(a==='stagef'){ uiFlag.st=b.dataset.v; app.querySelectorAll('[data-a=stagef]').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); return findWords() }
   if(a==='start'){ if(buildSession(false)) go('session') }
   else if(a==='typing-setup'){ uiFlag={tsid:b.dataset.id||''}; go('typesetup') }
@@ -1992,7 +2265,7 @@ app.addEventListener('click',async e=>{
   }
   else if(a==='reset'){ uiFlag.reset=true; render() }
   else if(a==='reset-no'){ uiFlag.reset=false; render() }
-  else if(a==='reset-yes'){ const nick=P.nick, lv=P.level, rd=P.rest.days, code=P.code; P=newProfile(nick,lv,rd); if(code) P.code=code; saveP(); uiFlag={}; render() }
+  else if(a==='reset-yes'){ const nick=P.nick, lv=P.level, rd=P.rest.days, code=P.code; P=newProfile(nick,lv,rd); P.wiped=1; if(code) P.code=code; saveP(); uiFlag={}; render() }
   else if(a==='intro-go'){ S.phase='ask'; S.t0=Date.now(); render(); if(S.q.type==='listen') say(itemOf(S.queue[0].id).w) }
   else if(a==='choose'){ const i=Number(b.dataset.i); answer(S.q.opts[i].ok,i); render(); say(itemOf(S.queue[0].id).w) }
   else if(a==='hint'){ const el=document.getElementById('ans'), v=el?el.value:''; S.hl=Math.min(2,(S.hl||0)+1); render();
@@ -2013,7 +2286,7 @@ app.addEventListener('click',async e=>{
   else if(a==='delc-yes'){
     const c=b.dataset.c; uiFlag.delc=''; if(T.codes) delete T.codes[c]; save(TKEY,T);
     uiFlag.delmsg='已刪除代碼「'+c+'」。'; if(uiFlag.link&&uiFlag.link.endsWith('-'+c)){ uiFlag.link=''; uiFlag.lk=null }
-    if(cloud&&T.secret) jpost({action:'delStudent',secret:T.secret,code:c}).then(r=>{ if(r&&r.error) { uiFlag.delmsg+=' 雲端名字沒有刪掉：'+r.error; render() } }).catch(()=>{});
+    if(cloud&&T.secret) jpost({action:'delStudent',secret:T.secret,code:c}).then(async r=>{ await loadAccts(); if(r&&!r.error) return render(); if(r&&r.error) { uiFlag.delmsg+=' 雲端名字沒有刪掉：'+r.error; render() } }).catch(()=>{});
     render() }
   else if(a==='clr-yes'){ T={reports:{},draft:T.draft}; save(TKEY,T); uiFlag.clr=false; render() }
   else if(a==='tset-open'){ uiFlag={tset:b.dataset.id}; render() }
@@ -2048,8 +2321,8 @@ app.addEventListener('click',async e=>{
     const sec=secretVal(); if(!sec){ uiFlag.pub='請先輸入老師密碼。'; render(); return }
     uiFlag.pub='儲存中…'; render();
     try{
-      const fresh=normData(await jget('action=data',SLOW_LOAD));
-      if(T.draftBase&&fresh&&JSON.stringify(fresh)!==T.draftBase){ uiFlag.pub='試算表在你開始編輯之後被改過了。請按「捨棄修改」重新載入後再改，避免蓋掉試算表裡的內容。'; render(); return }
+      const fresh=await fetchData();
+      if(T.draftBase&&fresh&&!sameData(fresh,JSON.parse(T.draftBase))){ uiFlag.pub='試算表在你開始編輯之後被改過了。請按「捨棄修改」重新載入後再改，避免蓋掉試算表裡的內容。'; render(); return }
       const r=await jpost({action:'saveData',secret:sec,data:OFF},SLOW_SAVE);
       if(r.ok){ EMBED=JSON.parse(JSON.stringify(OFF)); save(DKEY,EMBED); OFF=EMBED; delete T.draft; delete T.draftBase; save(TKEY,T); idx(); uiFlag.pub='已儲存到試算表。' }
       else uiFlag.pub='儲存失敗：'+(r.error||'未知原因');
@@ -2064,7 +2337,7 @@ app.addEventListener('click',async e=>{
   else if(a==='tdet-back'){ uiFlag={}; render() }
   else if(a==='tday'){ uiFlag.tday=uiFlag.tday===b.dataset.d?null:b.dataset.d; render() }
   else if(a==='tyear'){ uiFlag.tyear=(uiFlag.tyear||+todayStr().slice(0,4))+Number(b.dataset.d); uiFlag.tday=null; render() }
-  else if(a==='greports'){ secretVal(); uiFlag.msg='更新中…'; render(); uiFlag.msg=await fetchReports(); render() }
+  else if(a==='greports'){ secretVal(); uiFlag.msg='更新中…'; render(); uiFlag.msg=await fetchReports(); await loadAccts(); render() }
   else if(a==='publish'){
     let art=null;
     try{ art=(window.claude&&window.claude.use)?await window.claude.use('artifact'):null }catch(err){}
@@ -2077,11 +2350,13 @@ app.addEventListener('click',async e=>{
 app.addEventListener('submit',e=>{
   const f=e.target.closest('[data-form]'); if(!f) return;
   e.preventDefault();
+  if(f.dataset.form.startsWith('au-')) return auSubmit(f.dataset.form.slice(3),f);
+  if(f.dataset.form==='tlock'){ T.secret=f.tsecret.value.trim(); save(TKEY,T); uiFlag={}; return teacherIn() }
   if(f.dataset.form==='setup'){
     const nick=f.nick.value.trim(); if(!nick) return;
     const rd=[...f.querySelectorAll('input[name=rd]:checked')].map(i=>Number(i.value));
     if(rd.length!==2){ f.querySelector('#rderr').textContent='請剛好選 2 天當休息日。'; return }
-    const li=linkInfo();
+    const li=who();
     P=newProfile(nick,li?li.level:f.lv.value,rd); if(li) P.code=li.code; saveP(); view='home'; render();
   }else if(f.dataset.form==='typed'){
     const given=f.ans.value.replace(/\s+/g,' ').trim(), ok=given.toLowerCase()===S.q.answer;
@@ -2115,6 +2390,7 @@ app.addEventListener('submit',e=>{
     render();
   }else if(f.dataset.form==='hwadd'){
     const code=f.hwcode.value.trim().toLowerCase(), sid=f.hwset.value;
+    if(TA&&!code){ uiFlag.hwerr='請先選學生，或選「全部學生」。'; render(); return }
     if(code!=='*'&&!/^[a-z0-9]{1,16}$/.test(code)){ uiFlag.hwerr='學生代碼只能用英文小寫字母和數字，或輸入 * 代表全部學生。'; render(); return }
     if(!sid){ uiFlag.hwerr='請先建立單字本。'; render(); return }
     uiFlag.hwerr='';
@@ -2136,7 +2412,8 @@ app.addEventListener('submit',e=>{
         if(!who) uiFlag.nameMsg='沒有填學生全名，家長頁只會顯示「孩子的單字進度」。';
         else if(conflict) uiFlag.nameMsg='名字沒有更新，因為這個代碼已經給了別人。';
         else if(!T.secret) uiFlag.nameMsg='要先在上方輸入老師密碼並儲存，家長頁才會顯示學生的名字。';
-        else jpost({action:'setStudent',secret:T.secret,code,name:who,level:lv}).then(r=>{ uiFlag.nameMsg=r.ok?'已記下學生名字，家長頁會顯示「'+who+'」。':'名字沒有存成功：'+(r.error||''); if(uiFlag.link==='#'+lv+'-'+code) render() }).catch(()=>{ uiFlag.nameMsg='連不上雲端，名字沒有存成功。' });
+        else jpost({action:'setStudent',secret:T.secret,code,name:who,level:lv}).then(async r=>{
+          if(r.ok&&MODE.on&&uiFlag.lk&&uiFlag.lk.code===code){ try{ const k=await jpost({action:'parentLink',secret:T.secret,code}); if(k.ok) uiFlag.lk.key=k.key; await loadAccts() }catch(e){} } uiFlag.nameMsg=r.ok?'已記下學生名字，家長頁會顯示「'+who+'」。':'名字沒有存成功：'+(r.error||''); if(uiFlag.link==='#'+lv+'-'+code) render() }).catch(()=>{ uiFlag.nameMsg='連不上雲端，名字沒有存成功。' });
       }
       if(cloud&&T.secret) jpost({action:'codes',secret:T.secret}).then(r=>{
         const u=(r.codes||[]).find(x=>x.c===code); if(!u||uiFlag.link!=='#'+lv+'-'+code) return;
@@ -2147,7 +2424,7 @@ app.addEventListener('submit',e=>{
   }
 });
 /* 記住「單字本設定」是展開還是收合，重畫畫面時不要被摺起來 */
-app.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.hasAttribute&&d.hasAttribute('data-cfg')) uiFlag.cfg=d.open; else if(d&&d.hasAttribute&&d.hasAttribute('data-codes')) uiFlag.codesOpen=d.open; else if(d&&d.hasAttribute&&d.hasAttribute('data-offs')) uiFlag.offOpen=d.open },true);
+app.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.hasAttribute&&d.hasAttribute('data-cfg')) uiFlag.cfg=d.open; else if(d&&d.hasAttribute&&d.hasAttribute('data-codes')) uiFlag.codesOpen=d.open; else if(d&&d.hasAttribute&&d.hasAttribute('data-accts')) uiFlag.acOpen=d.open; else if(d&&d.hasAttribute&&d.hasAttribute('data-offs')) uiFlag.offOpen=d.open },true);
 if(FX) FX.swipe(app);
 /* 鍵盤：測驗按 1–4（或 A–D）選答案、空白鍵再聽一次；翻單字卡用左右鍵換張、空白鍵翻面 */
 document.addEventListener('keydown',e=>{
@@ -2169,7 +2446,7 @@ document.addEventListener('keydown',e=>{
 function newProfile(nick,level,rest){ return {nick,level,cards:{},log:{},streak:{count:0,last:null},rest:{days:rest||[0,6],next:null},sets:[],ulog:{},seq:0} }
 window.addEventListener('hashchange',()=>{ loadOff(); loadProfile(); S=null; view='home'; uiFlag={}; boot() });
 loadOff();
-if(PREVIEW){ const pv=document.createElement('div'); pv.className='pvbar'; pv.textContent='預覽版：練習紀錄只存在這個測試網址，不會寫入雲端'; app.parentNode.insertBefore(pv,app) }
+if(PREVIEW){ const pv=document.createElement('div'); pv.className='pvbar'; pv.textContent=TESTING?'測試版：資料存在測試用的試算表，不是正式資料':'預覽版：練習紀錄只存在這個測試網址，不會寫入雲端'; app.parentNode.insertBefore(pv,app) }
 boot();
 })();
 </script>
