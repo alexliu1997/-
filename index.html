@@ -580,7 +580,7 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 .fld label,.gt legend{ font:500 1rem var(--serif); letter-spacing:.06em }
 .gate .btn,.acct .btn{ min-height:48px }
 .err-line{ color:var(--bad) } .err-line:empty{ display:none }
-.gt{ max-width:1350px } .gt .hm-fig{ height:clamp(208px,28svh,280px) }
+.gt{ max-width:1350px } .gt .hm-fig{ height:clamp(232px,34svh,320px) }
 .gt .hm-cover h1{ margin:8px 0 }
 .gt-in{ position:relative; display:flex; flex-direction:column; gap:16px; padding-bottom:32px; min-width:0 }
 .gt-in .hm-head{ width:100%; border-top:0; align-items:center; padding:16px 0 }
@@ -645,7 +645,7 @@ const PROD_API='https://script.google.com/macros/s/AKfycbzS6-JlHp5xnFiTc061rrOyO
    預覽時資料另外存一份（鍵名前面加 pv:），雲端只讀不寫，避免測試動到學生的真實紀錄。 */
 const PREVIEW=/(^|\.)githack\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 /* 測試後端：只有預覽網址會用到。留空＝預覽版讀正式雲端、不寫入 */
-const TEST_API='';
+const TEST_API='https://script.google.com/macros/s/AKfycbz9tG9Iawbh0NLtHyZg2fpdNfr2bA1RyjVNHPJTyGItzp6Gl9FpkOyGSeyfoJZU2zRJxg/exec';
 const TESTING=PREVIEW&&!!TEST_API, API_URL=TESTING?TEST_API:PROD_API, cloud=!!API_URL;
 const SPFX=TESTING?'pvt:':PREVIEW?'pv:':'';
 const CLOUD_READS=['reports','history','codes','accounts','data'];
