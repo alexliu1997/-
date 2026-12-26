@@ -575,12 +575,35 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
   .hm-go-btn.ghost{ background:transparent; color:var(--fg) }
 }
 .hm-go{ display:none }
-/* 註冊、登入、帳號管理：沿用現有的卡片、按鈕和顏色，只補欄位間距 */
-.fld{ display:flex; flex-direction:column; gap:8px }
-.fld label{ font-weight:600 }
-.gate .btn,.gate .linkbtn,.acct .btn{ min-height:48px }
-.gate-alt{ display:flex; flex-wrap:wrap; gap:8px 24px }
+/* 註冊、登入：和首頁同一套封面。手機是上圖下表單；電腦是整片圖，表單放在右邊半透明面板 */
+.fld{ display:flex; flex-direction:column; gap:8px; min-width:0 }
+.fld label,.gt legend{ font:500 1rem var(--serif); letter-spacing:.06em }
+.gate .btn,.acct .btn{ min-height:48px }
 .err-line{ color:var(--bad) } .err-line:empty{ display:none }
+.gt{ max-width:1350px } .gt .hm-fig{ height:clamp(208px,28svh,280px) }
+.gt .hm-cover h1{ margin:8px 0 }
+.gt-in{ position:relative; display:flex; flex-direction:column; gap:16px; padding-bottom:32px; min-width:0 }
+.gt-in .hm-head{ width:100%; border-top:0; align-items:center; padding:16px 0 }
+.gt-in .hm-head .back{ margin:-8px 0 -8px -8px; background:none; border:0; flex:none }
+.gt-in .hm-head h2{ flex:1 1 auto }
+.gt-in .hm-status{ border-top:0 } .gt-in .hm-status p{ padding:0 } .gt-in .hm-status p+p{ padding-top:8px }
+#app .gt form{ display:flex; flex-direction:column; gap:16px; border-top:0 }
+.gt .hm-links{ margin-top:0 } .gt .hm-links button:only-child::before{ content:none }
+.gt input:not([type=radio]){ width:100%; min-height:48px; padding:8px 12px; border:1px solid var(--line2); border-radius:var(--radius); background:var(--bg); color:var(--fg); font-size:1rem }
+.gt .choice span{ border-radius:var(--radius); background:var(--bg) } .gt .choice input:checked+span{ background:var(--accent-soft) }
+.gt fieldset{ min-inline-size:0 } .gt .note{ line-height:1.65 }
+.gt .hm-go-btn{ display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; min-height:54px; padding:0 24px; border:1px solid var(--fg); background:var(--fg); color:var(--bg);
+  font:15px var(--ui); letter-spacing:3px; cursor:pointer; border-radius:0; transition:opacity .2s }
+.gt .hm-go-btn.ghost{ background:transparent; color:var(--fg) } .gt .hm-go-btn:hover{ opacity:.88 } .gt .hm-go-btn:disabled{ opacity:.6; cursor:default } .gt .hm-go-btn b{ font-weight:400; font-size:20px }
+.pw2{ display:grid; gap:16px }
+.gt .days{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; width:100% } .gt .days span{ width:100%; min-width:0; min-height:48px; padding:0; border-radius:var(--radius); background:var(--bg) } .gt .days input:checked+span{ background:var(--grad); color:var(--btn-ink); border-color:var(--grad) }
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){
+  .gt .hm-fig{ height:auto }
+  .gt>.gt-in{ grid-column:2; grid-row:1 / -1; z-index:2; padding:8px clamp(22px,2.4vw,36px) 24px }
+  .gt .pw2{ grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .gt .hm-links{ grid-template-columns:minmax(0,1fr) }
+}
+.hm-status .linkbtn{ font:600 1rem var(--ui) }
 .acct{ display:flex; flex-direction:column; gap:8px; padding:16px 0; border-top:1px solid var(--line) }
 .acct p{ margin:0; overflow-wrap:anywhere } .acct .row{ gap:8px }
 .acct select{ min-height:48px }
@@ -1183,53 +1206,63 @@ const fld=(id,lab,o)=>`<div class="fld"><label for="${id}">${lab}</label><input 
 const F={
   acc:()=>fld('account','帳號',{max:20,ac:'username',note:'3 到 20 個字，只能用小寫英文、數字或底線。'}),
   accIn:v=>fld('account','帳號',{max:20,ac:'username',val:v}),
-  pw:()=>fld('password','密碼',{type:'password',min:6,ac:'new-password',note:'至少 6 個字。'})+fld('password2','再輸入一次密碼',{type:'password',min:6,ac:'new-password'}),
-  pwNew:()=>fld('password','新密碼',{type:'password',min:6,ac:'new-password',note:'至少 6 個字。'})+fld('password2','再輸入一次新密碼',{type:'password',min:6,ac:'new-password'}),
+  pw:()=>`<div class="pw2">${fld('password','密碼',{type:'password',min:6,ac:'new-password',note:'至少 6 個字。'})}${fld('password2','再輸入一次密碼',{type:'password',min:6,ac:'new-password'})}</div>`,
+  pwNew:()=>`<div class="pw2">${fld('password','新密碼',{type:'password',min:6,ac:'new-password',note:'至少 6 個字。'})}${fld('password2','再輸入一次新密碼',{type:'password',min:6,ac:'new-password'})}</div>`,
   pwIn:t=>fld('old',t||'密碼',{type:'password',ac:'current-password'}),
   mail:()=>fld('email','Email（選填）',{type:'email',max:100,opt:1,ac:'email',note:MODE.mail?'忘記密碼時可以自己重設，也可以填家長的。':'之後開放寄信重設密碼時會用到，也可以填家長的。'})
 };
 const PRIV='<details><summary class="note">我們會存哪些資料</summary><p class="note" style="margin-top:8px">姓名、帳號、加密後的密碼、有填的 Email，還有背單字的紀錄。用途是登入、出功課，以及讓老師和家長看進度。想刪除時，請告訴老師。</p></details>';
+/* 門面：和首頁同一個封面。en／zh 是封面上的字，t 是表單標題 */
+function doorPage(o){
+  const brand='<strong>The Daily Word</strong><span>每日單字</span>';
+  return `<header class="hm-mast"><div class="brand">${brand}</div></header>
+  <section class="hm gt gate">
+    <figure class="hm-fig"><div class="hm-stage"></div><div class="hm-cover"><div class="hm-kicker">${o.kick||'每日單字　/　學生帳號'}</div><h1>${o.en||'Daily Practice'}</h1><h2>${o.zh||''}</h2></div></figure>
+    <div class="gt-in"><div class="hm-head">${o.back?`<button class="back" data-a="gate" data-v="${o.back}" aria-label="返回">${IC.back}</button>`:''}<h2>${o.t}</h2>${o.small?`<small>${o.small}</small>`:''}</div>${o.body}</div>
+  </section><nav class="tabbar desk-only" aria-label="網站名稱"><div class="brand">${brand}</div></nav>`;
+}
+const goBtn=(t,attrs,cls)=>`<button class="hm-go-btn ${cls||''}" ${attrs||'type="submit"'}>${t}<b aria-hidden="true">→</b></button>`;
+const doorLinks=(...x)=>{ x=x.filter(Boolean); return x.length?`<div class="hm-links">${x.map(([v,t,n])=>`<button type="button" data-a="gate" data-v="${v}"><span><span class="hm-lt">${t}</span>${n?`<span class="hm-ln">${n}</span>`:''}</span></button>`).join('')}</div>`:'' };
 function viewGate(){
   const g=GATE, err=`<p class="note err-line" role="alert">${esc(uiFlag.err||'')}</p>`;
-  const go=(t,a)=>`<button class="btn" type="submit" >${t}</button>`;
-  const page=(t,body,back)=>`<div class="wrap gate">${back?`<div class="topbar"><button class="back" data-a="gate" data-v="${back}" aria-label="返回">${IC.back}</button></div>`:''}<div class="toprow"><h1 class="title">${t}</h1>${themeSeg()}</div>${body}</div>`;
-  const form=(name,inner)=>`<form class="card stack" data-form="au-${name}">${inner}</form>`;
-  const alt=(...x)=>`<div class="gate-alt">${x.filter(Boolean).map(([v,t])=>`<button type="button" class="linkbtn" data-a="gate" data-v="${v}">${t}</button>`).join('')}</div>`;
-  const home=g.back||(linkInfo()?(g.claimed?'login':'claim'):'hello');
-  const info=t=>`<p class="lead">${t}</p>`;
-  if(g.v==='claim') return page('註冊帳號',info('從現在起，每日單字改用帳號登入。請取一個帳號和密碼，原本的進度、連續天數和功課都會留著。')
-    +form('claim',F.acc()+F.pw()+F.mail()+err+go('註冊並開始')+PRIV)+alt(['login','已經有帳號，直接登入']));
-  if(g.v==='login') return page('登入',(g.claimed?info('這個連結已經註冊過了，請用當時取的帳號登入。如果不是你註冊的，請告訴老師。'):'')
-    +(g.msg?`<p class="banner ok" role="status">${esc(g.msg)}</p>`:'')
-    +form('login',F.accIn(g.account)+F.pwIn()+err+go('登入'))+alt(['forgot','忘記密碼'],linkInfo()?0:['join','我是新學生，要註冊']),g.back||(linkInfo()?(g.claimed?'':'claim'):'hello'));
-  if(g.v==='hello') return page('每日單字',`<div class="card stack"><p class="lead">登入後，換手機或電腦也能接著背。</p>
-    <button class="btn" data-a="gate" data-v="login">登入</button><button class="btn outline" data-a="gate" data-v="join">我是新學生，要註冊</button>
-    <p class="note">老師給過你專屬連結的話，請直接打開那個連結註冊，原本的進度才會接上。</p></div>${alt(['skip','先不登入，在這台裝置練習'])}`);
-  if(g.v==='join') return page('新學生註冊',info('送出後，要等老師開通才能登入。')
-    +form('join',fld('name','姓名',{max:20,ac:'name',note:'填真實姓名，老師才知道是誰。'})+`<fieldset><legend>介面</legend>
-      <label class="choice"><input type="radio" name="lv" value="kid" ><span>國小</span></label>
+  const say=(...x)=>`<div class="hm-status">${x.map(t=>`<p>${t}</p>`).join('')}</div>`, ok=g.msg?`<p class="banner ok" role="status">${esc(g.msg)}</p>`:'';
+  const form=(name,inner)=>`<form data-form="au-${name}">${inner}</form>`, to=(v,t,c)=>goBtn(t,`data-a="gate" data-v="${v}"`,c);
+  /* 「我的」裡面打開的頁：和其他內頁一樣，上面返回鍵、下面卡片 */
+  const inner=(t,body)=>`<div class="wrap gate"><div class="topbar"><button class="back" data-a="gate" data-v="close" aria-label="返回">${IC.back}</button></div><h1 class="pgtitle">${t}</h1>${body}</div>${tabbar('me',true)}`;
+  const card=(name,body,btn)=>`<form class="card stack" data-form="au-${name}">${body}${err}<button class="btn" type="submit">${btn}</button></form>`;
+  const home=linkInfo()?(g.claimed?'login':'claim'):'hello';
+  const haveAcc=['login','已經有帳號，直接登入'];
+  if(g.v==='claim') return doorPage({en:'Welcome',zh:'取一個帳號，接著背',t:'註冊帳號',small:'第一次登入',body:say('請取一個帳號和密碼。原本的進度、連續天數和功課都會留著。')
+    +form('claim',F.acc()+F.pw()+F.mail()+err+goBtn('註冊並開始'))+doorLinks(haveAcc)+PRIV});
+  if(g.v==='login') return doorPage({en:'Welcome Back',zh:'接著上次的進度背',t:'登入',back:g.back||(linkInfo()?(g.claimed?'':'claim'):'hello'),
+    body:ok+(g.claimed?say('這個連結已經註冊過了，請用當時取的帳號登入。如果不是你註冊的，請告訴老師。'):'')
+    +form('login',F.accIn(g.account)+F.pwIn()+err+goBtn('登入'))+doorLinks(['forgot','忘記密碼'],linkInfo()?0:['join','我是新學生，要註冊'])});
+  if(g.v==='hello') return doorPage({zh:'每天一點點，把單字記牢',t:'開始使用',body:say('登入後，換手機或電腦也能接著背。')+to('login','登入')+to('join','我是新學生，要註冊','ghost')
+    +say('老師給過你專屬連結的話，請直接打開那個連結註冊，原本的進度才會接上。')+doorLinks(['skip','先不登入','進度只留在這台裝置。'])});
+  if(g.v==='join') return doorPage({en:'Welcome',zh:'加入每日單字',t:'新學生註冊',back:home,body:say('送出後，要等老師開通才能登入。')
+    +form('join',`<div class="pw2">${fld('name','姓名',{max:20,ac:'name',note:'填真實姓名，老師才知道是誰。'})}${F.acc()}</div><fieldset><legend>介面</legend>
+      <label class="choice"><input type="radio" name="lv" value="kid"><span>國小</span></label>
       <label class="choice"><input type="radio" name="lv" value="teen" checked><span>國中・高中</span></label></fieldset>`
-      +F.acc()+F.pw()+F.mail()+err+go('送出註冊')+PRIV)+alt(['login','已經有帳號，直接登入']),home);
-  if(g.v==='wait') return page('等老師開通',`<div class="card stack"><p>已經收到註冊${load(WKEY)?`，你的帳號是 <b>${esc(load(WKEY))}</b>`:''}。請告訴老師，開通後就能登入。</p>
-    <button class="btn" data-a="gate" data-v="login">已經開通，去登入</button><button class="btn outline" data-a="gate" data-v="skip">先在這台裝置練習</button>
-    <p class="note">現在先背的字會留在這台裝置，開通後第一次登入時會接到你的帳號。</p></div>`);
-  if(g.v==='forgot') return page('忘記密碼',MODE.mail?(g.sent?`<div class="card stack"><p role="status">有留信箱而且確認過的話，信已經寄出，請在 30 分鐘內點信裡的連結。</p><p class="lead">沒收到的話，請看一下垃圾信匣，或請老師幫你重設。</p></div>`
-    :info('輸入帳號，我們會寄重設連結到你留的信箱。沒留信箱的話，請老師幫你重設。')+form('forgot',F.accIn()+err+go('寄重設連結')))
-    :'<div class="card stack"><p>請告訴老師，老師會給你一組臨時密碼。用臨時密碼登入後，再設定自己的新密碼。</p></div>','login');
-  if(g.v==='must') return page('設定新密碼',info('你剛用臨時密碼登入，請設定自己的新密碼。')+form('changepw',F.pwNew()+err+go('儲存新密碼'))+alt(['logout','登出']));
-  if(g.v==='changepw') return page('改密碼',form('changepw',F.pwIn('原本的密碼')+F.pwNew()+err+go('儲存新密碼'))+`<p class="note">改好之後，其他裝置要用新密碼重新登入。</p>`,'close');
+      +F.pw()+F.mail()+err+goBtn('送出註冊'))+doorLinks(haveAcc)+PRIV});
+  if(g.v==='wait') return doorPage({en:'Welcome',zh:'等待時也可以先背',t:'等老師開通',body:say(`已經收到註冊${load(WKEY)?`，你的帳號是 <b>${esc(load(WKEY))}</b>`:''}。請告訴老師，開通後就能登入。`)
+    +to('login','已經開通，去登入')+to('skip','先在這台裝置練習','ghost')+say('現在先背的字會留在這台裝置，開通後第一次登入時會接到你的帳號。')});
+  if(g.v==='forgot') return doorPage({en:'Welcome Back',zh:'換一組新密碼',t:'忘記密碼',back:'login',body:MODE.mail?(g.sent?`<div class="hm-status" role="status"><p>有留信箱而且確認過的話，信已經寄出，請在 30 分鐘內點信裡的連結。</p><p>沒收到的話，請看一下垃圾信匣，或請老師幫你重設。</p></div>`+to('login','回登入','ghost')
+    :say('輸入帳號，我們會寄重設連結到你留的信箱。沒留信箱的話，請老師幫你重設。')+form('forgot',F.accIn()+err+goBtn('寄重設連結')))
+    :say('請告訴老師，老師會給你一組臨時密碼。用臨時密碼登入後，再設定自己的新密碼。')+to('login','回登入','ghost')});
+  if(g.v==='must') return doorPage({en:'Welcome Back',zh:'換一組新密碼',t:'設定新密碼',body:say('你剛用臨時密碼登入，請設定自己的新密碼。')+form('changepw',F.pwNew()+err+goBtn('儲存新密碼'))+doorLinks(['logout','登出'])});
+  if(g.v==='reset') return doorPage({en:'Welcome Back',zh:'換一組新密碼',t:'重設密碼',body:form('reset',F.pwNew()+err+goBtn('儲存新密碼'))});
+  if(g.v==='verify') return doorPage({zh:'忘記密碼時就能自己重設',t:'確認信箱',body:g.done?`<div class="hm-status" role="status"><p>信箱確認好了，帳號是 <b>${esc(g.done)}</b>。以後忘記密碼，就能用這個信箱重設。</p></div>`+to('front','回每日單字')
+    :form('verify',say('按下面的按鈕，把這個信箱設為每日單字帳號的信箱。')+err+goBtn('確認這個信箱'))});
+  if(g.v==='closed') return doorPage({t:'連結已停用',body:say('這個連結已經停用，請向老師詢問。')+doorLinks(haveAcc)});
+  if(g.v==='unknown') return doorPage({t:'找不到這個連結',body:say('老師的名單裡沒有這個連結，請向老師確認網址。')+doorLinks(haveAcc)});
+  if(g.v==='changepw') return inner('改密碼',card('changepw',F.pwIn('原本的密碼')+F.pwNew(),'儲存新密碼')+'<p class="note">改好之後，其他裝置要用新密碼重新登入。</p>');
   if(g.v==='email'){ const s=sess()||{};
-    return page('設定 Email',(s.email?info(`目前是 ${esc(s.email)}，${s.emailOk?'已經確認。':'還沒確認。請到信箱點確認連結。'}`):info('留了信箱，忘記密碼時就能自己重設。'))
-    +(g.msg?`<p class="banner ok" role="status">${esc(g.msg)}</p>`:'')
-    +form('email',fld('email','新的 Email',{type:'email',max:100,ac:'email',note:'會寄一封確認信，點過才算數。'})+F.pwIn('你的密碼')+err+go('寄確認信')),'close') }
-  if(g.v==='switch'){ const cur=sess(), o=Object.values(AU.by);
-    return page('切換帳號',`<div class="card stack">${o.map(x=>`<button class="btn ${cur&&cur.code===x.code?'':'outline'}" data-a="use" data-c="${esc(x.code)}">${esc(x.name||x.account)}（${esc(x.account)}）${cur&&cur.code===x.code?'・目前':''}</button>`).join('')}</div>${alt(['login','登入其他帳號'])}`,'close') }
-  if(g.v==='verify') return page('確認信箱',g.done?`<div class="card stack"><p role="status">信箱確認好了，帳號是 <b>${esc(g.done)}</b>。以後忘記密碼，就能用這個信箱重設。</p><button class="btn" data-a="gate" data-v="front">回每日單字</button></div>`
-    :form('verify','<p>按下面的按鈕，把這個信箱設為每日單字帳號的信箱。</p>'+err+go('確認這個信箱')));
-  if(g.v==='reset') return page('重設密碼',form('reset',F.pwNew()+err+go('儲存新密碼')));
-  if(g.v==='closed') return page('連結已停用',info('這個連結已經停用，請向老師詢問。')+alt(['login','已經有帳號，直接登入']));
-  if(g.v==='unknown') return page('找不到這個連結',info('老師的名單裡沒有這個連結，請向老師確認網址。')+alt(['login','已經有帳號，直接登入']));
-  return page('每日單字',`<div class="card stack"><p>現在讀不到雲端的進度，請確認網路後再試一次。</p><p class="lead">為了保護原本的進度，沒讀到之前不會開新的紀錄。</p><button class="btn" data-a="retry">再試一次</button></div>`);
+    return inner('設定 Email',`<p class="lead">${s.email?`目前是 ${esc(s.email)}，${s.emailOk?'已經確認。':'還沒確認。請到信箱點確認連結。'}`:'留了信箱，忘記密碼時就能自己重設。'}</p>`+ok
+      +card('email',fld('email','新的 Email',{type:'email',max:100,ac:'email',note:'會寄一封確認信，點過才算數。'})+F.pwIn('你的密碼'),'寄確認信')) }
+  if(g.v==='switch'){ const cur=sess();
+    return inner('切換帳號',`<div class="card menu">${Object.values(AU.by).map(x=>{ const on=cur&&cur.code===x.code; return `<div class="mrow"><span>${esc(x.name||x.account)}<span class="hm-ln">帳號 ${esc(x.account)}</span></span>${on?'<span class="pill-s">目前</span>':`<button class="btn ghost small" data-a="use" data-c="${esc(x.code)}">切換</button>`}</div>` }).join('')}
+      <div class="mrow"><span>其他帳號</span><button class="btn ghost small" data-a="gate" data-v="login">登入</button></div></div>`) }
+  return doorPage({zh:'暫時連不上雲端',t:'讀不到進度',body:say('現在讀不到雲端的進度，請確認網路後再試一次。','為了保護原本的進度，沒讀到之前不會開新的紀錄。')+goBtn('再試一次','data-a="retry"')});
 }
 /* 登入或註冊成功：記住憑證，切到那個帳號 */
 function signedIn(r){
@@ -1266,15 +1299,18 @@ async function auSubmit(name,f){
   if((name==='claim'||name==='join')&&!/^[a-z0-9_]{3,20}$/.test(v.account)) err='帳號要 3 到 20 個字，只能用小寫英文、數字或底線。';
   else if('password2' in v&&v.password.length<6) err='密碼至少要 6 個字。';
   else if('password2' in v&&v.password!==v.password2) err='兩次輸入的密碼不一樣，請再輸入一次。';
-  const line=f.querySelector('.err-line'), btn=f.querySelector('[type=submit]'), txt=btn.textContent; line.textContent=err; if(err) return;
+  const line=f.querySelector('.err-line'), btn=f.querySelector('[type=submit]'), txt=btn.innerHTML; line.textContent=err; if(err) return;
   const g0=GATE; uiFlag.busy=true; btn.disabled=true; btn.textContent='處理中…'; let r;
   try{ r=await AUF[name](v) }catch(e){ r={error:netErr(e)} }
   if(!uiFlag.busy) return;                                     // 已經換到別的畫面
-  uiFlag={}; if(r&&r.error&&GATE===g0&&f.isConnected){ line.textContent=r.error; btn.disabled=false; btn.textContent=txt } else{ if(r&&r.error) uiFlag.err=r.error; render() }
+  uiFlag={}; if(r&&r.error&&GATE===g0&&f.isConnected){ line.textContent=r.error; btn.disabled=false; btn.innerHTML=txt } else{ if(r&&r.error) uiFlag.err=r.error; render() }
 }
 /* ---------- 畫面：設定 / 首頁 ---------- */
 function viewSetup(){
   const li=who(), lv=li?li.level:((location.hash==='#kid')?'kid':'teen');
+  if(sess()) return doorPage({en:'Welcome',zh:'最後一步，就可以開始背',t:'設定暱稱',small:esc(sess().account),body:`<form data-form="setup">${fld('nick','你的暱稱',{max:12})}
+    <fieldset><legend>每週休息兩天</legend><div class="days">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" name="rd" value="${d}" ${d===0||d===6?'checked':''}><span>${WD[d]}</span></label>`).join('')}</div></fieldset>
+    <p class="note">休息日不用背單字，連續天數也不會中斷。</p><p class="note err-line" id="rderr" aria-live="polite"></p>${goBtn('開始')}</form>`});
   return `<div class="wrap"><div class="toprow"><h1 class="title">每日單字</h1>${themeSeg()}</div>
   <form class="card stack" data-form="setup">
     <label for="nick">你的暱稱</label>
@@ -1316,10 +1352,10 @@ const setProg=s=>{ const n=s.items.length, l=s.items.filter(x=>P.cards[x.id]).le
 
 /* 首頁上的帳號提醒：登入過期，或還沒登入 */
 function acctNote(){
-  const s=sess(), b=(v,t)=>`<button class="btn soft" data-a="gate" data-v="${v}">${t}</button>`;
-  if(HOMEMSG) return `<p class="banner ok" role="status">${esc(HOMEMSG)}</p>`;
-  if(s&&s.expired) return `<div class="card stack"><p>登入已經過期。可以繼續背，重新登入後才會存到雲端。</p>${b('relogin','重新登入')}</div>`;
-  if(MODE.on&&!s&&!linkInfo()) return `<div class="card stack"><p>你還沒登入，進度只留在這台裝置。</p>${load(WKEY)?b('login','已經開通，去登入'):b('hello','登入或註冊')}</div>`;
+  const s=sess(), b=(v,t)=>`<button class="linkbtn" data-a="gate" data-v="${v}">${t}</button>`;
+  if(HOMEMSG) return `<p class="warn">${esc(HOMEMSG)}</p>`;
+  if(s&&s.expired) return `<p class="warn">登入已經過期。可以繼續背，重新登入後才會存到雲端。</p>${b('relogin','重新登入')}`;
+  if(MODE.on&&!s&&!linkInfo()) return `<p class="warn">你還沒登入，進度只留在這台裝置。</p>${load(WKEY)?b('login','已經開通，去登入'):b('hello','登入或註冊')}`;
   return '';
 }
 /* ---------- 畫面：首頁 ---------- */
@@ -1399,7 +1435,7 @@ function viewHome(){
     </figure>
     <div class="hm-head"><h2>今日任務</h2><small>${esc(P.nick)}　/　${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日　週${WD[d.getUTCDay()]}</small></div>
     ${items.length?`<div class="hm-nums"><div><small>新字</small><b>${pl.nw.length}</b></div><div><small>複習</small><b>${pl.rev.length}</b></div><div><small>未學</small><b>${counts.new}</b></div></div>`:''}
-    ${acctNote()}<div class="hm-status" role="status">${status}</div>
+    <div class="hm-status" role="status">${acctNote()}${status}</div>
     ${action?`<div class="hm-go">${action.replace('class="hm-start','class="hm-go-btn')}</div>`:''}
     <div class="hm-links">${links}</div>
     ${daily}
@@ -1930,8 +1966,8 @@ async function teacherIn(){
 }
 const teacherLocked=()=>MODE.on&&!OFF.full;
 function viewTLock(){
-  return `<div class="wrap gate"><div class="toprow"><h1 class="title">老師頁</h1>${themeSeg()}</div>
-    <form class="card stack" data-form="tlock">${`<div class="fld"><label for="tsecret">老師密碼</label><input type="password" id="tsecret" name="tsecret" autocomplete="current-password" value="${esc(T.secret||'')}" required><span class="note">和試算表 Config 分頁裡的 secret 相同。</span></div>`}
+  return `<div class="wrap wide gate"><div class="toprow"><h1 class="title">老師頁</h1>${themeSeg()}</div>
+    <form class="card stack" data-form="tlock" style="max-width:560px">${`<div class="fld"><label for="tsecret">老師密碼</label><input type="password" id="tsecret" name="tsecret" autocomplete="current-password" value="${esc(T.secret||'')}" required><span class="note">和試算表 Config 分頁裡的 secret 相同。</span></div>`}
     <p class="note" role="status">${esc(uiFlag.lock||(T.secret&&dataState==='loading'?'讀取中…':''))}</p><button class="btn" type="submit">進入</button></form></div>`;
 }
 const when=t=>{ if(!t) return '—'; const d=new Date(t); return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes()) };
@@ -2114,7 +2150,7 @@ function render(){
   const y0=window.scrollY;
   /* 給動畫用的情境：是不是同一頁、測驗走到哪一步 */
   const qe=v==='session'&&S?S.queue[0]:null, sameQ=!!qe&&qe===lastQ&&app.dataset.page==='session';
-  const fx={page:v==='gate'?'setup':v,step:!qe?'':S.phase==='fb'?'fb':sameQ&&S.phase===lastPhase?'hint':'new',ok:!!(qe&&S.last&&S.last.correct),combo:qe?S.combo||0:0,changed:v==='flip'&&uiFlag.fi!==lastFi?'flip':'',dir:(uiFlag.fi||0)<(lastFi||0)?-1:1};
+  const fx={page:v,step:!qe?'':S.phase==='fb'?'fb':sameQ&&S.phase===lastPhase?'hint':'new',ok:!!(qe&&S.last&&S.last.correct),combo:qe?S.combo||0:0,changed:v==='flip'&&uiFlag.fi!==lastFi?'flip':'',dir:(uiFlag.fi||0)<(lastFi||0)?-1:1};
   lastQ=qe; lastPhase=qe?S.phase:''; lastFi=v==='flip'?uiFlag.fi:null;
   if(booting&&v!=='teacher'&&v!=='gate'){ app.innerHTML='<div class="wrap">'+loader('正在翻開單字本')+'</div>'; lastKey=null; return }
   if(v==='parent') html=viewParent();
@@ -2135,13 +2171,14 @@ function render(){
   if(['books','cal','browse','report','set','flip','typesetup'].includes(v)&&!html.includes('class="tabbar')) html+=tabbar(v==='report'?'me':'home',true);
   if(v==='teacher'||v==='parent'){
     const label=v==='parent'?'FAMILY JOURNAL':uiFlag.tdet?'STUDENT REPORT':uiFlag.tset?'WORD COLLECTION':'TEACHER EDITION';
-    html=html.replace(/<div class="wrap (wide|fluid)">/,m=>m+edition(label));
+    html=html.replace(/<div class="wrap (wide|fluid)( gate)?">/,m=>m+edition(label));
   }
+  const door=html.includes('class="hm gt gate"'); document.body.classList.toggle('hasnav',document.body.classList.contains('hasnav')||v==='gate'||door);
   if(FX) try{ FX.before(app,fx) }catch(e){}
-  const pageChanged=app.dataset.page!==(v==='gate'?'setup':v);
-  app.dataset.page=v==='gate'?'setup':v;   // 註冊、登入沿用第一次設定那頁的版面
+  const pageChanged=app.dataset.page!==v;
+  app.dataset.page=v;
   app.innerHTML=html;
-  if(v==='home'&&window.DWCover) window.DWCover.apply(app.querySelector('.hm-fig'));
+  const hf=app.querySelector('.hm-fig'); if(hf&&window.DWCover) window.DWCover.apply(hf);
   const f=app.querySelector('#ans'); if(f) f.focus();
   const nb=app.querySelector('#nextbtn'); if(nb) nb.focus({preventScroll:true});
   /* 還停留在同一頁時(例如產生連結、切換公開、刪除)，保留捲動位置；換頁或練習換題才回到頁首 */
