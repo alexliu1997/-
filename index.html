@@ -9,11 +9,18 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23F3E2BF'/%3E%3Ccircle cx='43' cy='22' r='8' fill='%23C9743D'/%3E%3Cpath d='M0 50 20 26l9 10 8-8 27 26v10H0z' fill='%23203F39'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preload" href="assets/fonts/book.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="assets/fonts/zh1/s4-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/zh1/t5-core.woff2" as="font" type="font/woff2" crossorigin>
 <style id="appcss">
 /* 2026-12 改版第一階段：米白底、細線、襯線大標題（依 ChatGPT 設計稿）。
    色彩、字體、圓角都集中在這些變數。國小版（kid）目前只放大字級，配色等 ChatGPT 設計後再調。
    夜間配色是暫用版，等 ChatGPT 提供設計稿再換。 */
 @font-face{ font-family:Book; src:url(assets/fonts/book.woff) format("woff"); font-display:swap }
+/* 中文：標題思源宋體、內文思源黑體。這裡是介面固定文字，其他字由 assets/fonts/zh.js 按需要下載 */
+@font-face{ font-family:"Vocab Sans TC"; font-weight:400; font-display:swap; src:url(assets/fonts/zh1/s4-core.woff2) format("woff2"); unicode-range:U+3000-3002,U+3008-3011,U+30FB,U+4E00,U+4E03,U+4E09-4E0B,U+4E0D,U+4E26,U+4E2D,U+4E5D,U+4E5F,U+4E86,U+4E8C,U+4E94,U+4E9B,U+4ECA,U+4EE3,U+4EE5,U+4F11,U+4F4F,U+4F60,U+4F8B,U+4F9B,U+4FEE,U+500B,U+5011,U+505C,U+50B3,U+50C5,U+5165,U+516B,U+516D,U+518A,U+518D,U+51FA,U+5206,U+522A,U+5230,U+524D,U+529F-52A0,U+52D5,U+5341,U+5361,U+53CA,U+53EA,U+53EF-53F0,U+53F3,U+540D,U+542B,U+544A,U+548C,U+54EA,U+55AE,U+5668,U+56DB,U+56DE,U+570B,U+570D,U+5728,U+5740,U+5831,U+586B,U+589E,U+591A,U+5929,U+5982,U+59CB,U+59D3,U+5B50,U+5B57-5B58,U+5B69,U+5B78,U+5B8C,U+5BB6,U+5BC4,U+5BC6,U+5BE6,U+5BEB,U+5C0D,U+5C0F,U+5C11,U+5DE6,U+5DF1-5DF2,U+5E2B,U+5E33,U+5E74,U+5E95,U+5EA6,U+5F0F,U+5F35,U+5F37,U+5F59,U+5F71,U+5F8C,U+5FC3,U+5FC5,U+5FD8,U+606F,U+6089,U+60F3,U+614B,U+6210-6211,U+6216,U+624D,U+6253,U+627E,U+62FC,U+6309,U+6389,U+63D0,U+63DB,U+6539,U+6548,U+6574,U+6578,U+6587,U+6599,U+65B0,U+65B7,U+65E5,U+660E,U+6628,U+662F,U+6642,U+66B1,U+66C6,U+66F4,U+66F8,U+6700,U+6703,U+6708-6709,U+671F,U+672A,U+672C,U+6797,U+679C,U+6838,U+6848,U+6A21,U+6B21,U+6B63-6B64,U+6BB5,U+6BCF,U+6BD4,U+6C92,U+6CD5,U+6DF1,U+6DFA,U+6E2C,U+6ED1,U+700F,U+7121,U+719F,U+7248,U+7387,U+738B,U+73FE,U+751F,U+7528,U+7559,U+756B,U+7576,U+767B-767C,U+7684,U+76EE,U+7701,U+770B,U+771F,U+77E5,U+78BA,U+78BC,U+793A,U+7A31,U+7AEF,U+7B2C,U+7B49,U+7B54,U+7B97,U+7BC4,U+7D00,U+7D1A,U+7D50,U+7D66,U+7D93,U+7DB2,U+7DDA,U+7DE8,U+7DF4,U+7E8C,U+7F6E,U+7FD2,U+7FF0,U+7FFB,U+8001,U+8003,U+8072,U+807D,U+80CC,U+80FD,U+81EA,U+81F3,U+8272,U+82F1,U+8457,U+865F,U+8868,U+88DD,U+88E1,U+8907,U+8981,U+89BD,U+8A18,U+8A2D,U+8A34,U+8A3B,U+8A5E,U+8A66,U+8A8C,U+8AB0,U+8AB2,U+8ABF,U+8ACB,U+8B93,U+8CC7,U+8DDF,U+8E64,U+8F03,U+8F2F,U+8F38,U+8FD1,U+8FD4,U+8FFD,U+9001,U+9014,U+9019,U+9023,U+9031-9032,U+904E,U+9053,U+9069,U+9078,U+9084,U+90E8,U+90FD,U+91CD,U+91CF,U+9304,U+932F,U+9577,U+958B,U+95DC,U+963F,U+9664,U+96DC,U+96E2,U+96F2,U+96FB,U+9707,U+975C,U+9762,U+97F3,U+97FF,U+9801,U+9810,U+984C,U+986F,U+9996,U+9A30,U+9A57,U+9AD8,U+9EDE,U+9F8D,U+FF01,U+FF05,U+FF08-FF09,U+FF0B-FF0D,U+FF0F-FF1B,U+FF1F,U+FF3F,U+FF5E }
+@font-face{ font-family:"Vocab Sans TC"; font-weight:700; font-display:swap; src:url(assets/fonts/zh1/s7-core.woff2) format("woff2"); unicode-range:U+3000-3002,U+3008-3011,U+30FB,U+4E00,U+4E03,U+4E09-4E0B,U+4E0D,U+4E2D,U+4E5D,U+4E86,U+4E8C,U+4E94,U+4E9B,U+4ECA-4ECB,U+4F11,U+4F60,U+4FC2,U+500B,U+5168,U+516B,U+516D,U+5171,U+518A,U+518D,U+52D5,U+5341,U+5361,U+53B2,U+54EA,U+55AE,U+56DB,U+56DE,U+570B,U+591C,U+5929-592A,U+5B57,U+5B78,U+5BB3,U+5C0D,U+5C0F,U+5DF2,U+5E74,U+5F59,U+5F88,U+5FC3,U+5FC5,U+606F,U+6089,U+6253,U+63DB,U+6578,U+6587,U+65B0,U+65E5,U+66B1,U+66C6,U+6700,U+672A,U+672C,U+6797,U+6838,U+6848,U+68D2,U+6B21,U+6B63,U+6BB5,U+6BCF,U+6C92,U+6DFA,U+6E2C,U+719F,U+7248,U+738B,U+7528,U+7684,U+78BA,U+7A31,U+7B2C,U+7B54,U+7D1A,U+7DF4,U+7FD2,U+7FF0,U+7FFB,U+8003,U+80CC,U+81EA,U+8272,U+82F1,U+8868,U+8907,U+8981,U+8A18,U+8A5E,U+8A8C,U+8AB2,U+9019,U+9023,U+9031,U+904E,U+9078,U+9084,U+90E8,U+91CF,U+958B,U+9593,U+95DC,U+96DC,U+9762,U+9A30,U+9A57,U+9AD8,U+9F8D,U+FF01,U+FF05,U+FF08-FF09,U+FF0B-FF0D,U+FF0F-FF1B,U+FF1F,U+FF5E }
+@font-face{ font-family:"Vocab Serif TC"; font-weight:500; font-display:swap; src:url(assets/fonts/zh1/t5-core.woff2) format("woff2"); unicode-range:U+3000-3002,U+3008-3011,U+4E00,U+4E03,U+4E09-4E0B,U+4E0D,U+4E2D,U+4E5D,U+4E5F,U+4E86,U+4E8C,U+4E94,U+4ECA-4ECB,U+4EFB,U+4F60,U+4F7F,U+4F86,U+4FE1,U+500B,U+5011,U+5148,U+5165,U+516B,U+516D,U+518A,U+518D,U+51FA,U+5206,U+5230,U+529F-52A0,U+52D9,U+5341,U+5361,U+539F,U+53D6,U+540D,U+5411,U+548C,U+559C,U+55AE,U+56DB,U+56DE,U+570B,U+5740,U+586B,U+5929,U+59CB,U+59D3,U+5B57,U+5B78,U+5B8C,U+5BC4,U+5BC6,U+5C08,U+5C0F,U+5C6C,U+5DF2,U+5E2B,U+5E33,U+5E6B,U+5E74,U+5E7E,U+5EA6,U+5EFA,U+5F59,U+5F85,U+5F8C,U+5FC3,U+5FC5,U+5FD8,U+606D,U+6211,U+6216,U+624B,U+624D,U+6253,U+627E,U+628A,U+63A5,U+63DB,U+6578,U+6587,U+65B0,U+65E5,U+660E,U+662F,U+66C6,U+66F8,U+6700,U+6703,U+6709,U+672C,U+6797,U+6838,U+684C,U+6A5F,U+6B21,U+6BB5,U+6BCF,U+6C92,U+6E2C,U+7248,U+7262,U+738B,U+751F,U+7528,U+7559,U+767B,U+7684,U+76F4,U+78BA,U+78BC,U+7B2C,U+7B49,U+7BB1,U+7D1A,U+7D44,U+7D50,U+7D66,U+7D93,U+7DB2,U+7DF4,U+7E8C,U+7FD2,U+7FF0,U+8001,U+8003,U+80CC,U+80FD,U+8166,U+81EA,U+82F1,U+8457,U+865F,U+8868,U+88DC,U+88E1,U+8907,U+8981,U+8A18,U+8A2D,U+8A3B,U+8A5E,U+8A66,U+8A71,U+8A8C-8A8D,U+8AB2,U+8ACB,U+8DB3,U+8DE1,U+8F38,U+8FD1,U+9001,U+9019-901A,U+9023,U+9032,U+904E,U+9078,U+9084,U+90A3,U+90FD,U+91CD,U+958B,U+963F,U+96DC,U+96FB,U+9762,U+9A30,U+9AD8,U+9EDE,U+9F8D,U+FF01,U+FF05,U+FF08-FF09,U+FF0B-FF0D,U+FF0F-FF1B,U+FF1F,U+FF5E }
+@font-face{ font-family:"Vocab Serif TC"; font-weight:700; font-display:swap; src:url(assets/fonts/zh1/t7-core.woff2) format("woff2"); unicode-range:U+3000-3002,U+3008-3011,U+4E00,U+4E03,U+4E09-4E0B,U+4E2D,U+4E5D,U+4E8C,U+4E94,U+516B,U+516D,U+518A,U+5341,U+55AE,U+56DB,U+56DE,U+570B,U+5B57,U+5B78,U+5C0F,U+5E74,U+5EFA,U+5F59,U+5FC3,U+5FC5,U+6211,U+6587,U+672C,U+6797,U+6838,U+6B21,U+6BB5,U+7248,U+738B,U+7684,U+7B2C,U+7D1A,U+7FF0,U+8003,U+81EA,U+82F1,U+8868,U+8A5E,U+8A8C,U+8AB2,U+96DC,U+9A30,U+9AD8,U+9F8D,U+FF01,U+FF05,U+FF08-FF09,U+FF0B-FF0D,U+FF0F-FF1B,U+FF1F,U+FF5E }
 :root{
   color-scheme:light;
   --bg:#FAF8F2; --surface:#FFFDF8; --fg:#252821; --muted:#68655E; --line:#DDD8CE; --line2:#CECABE;
@@ -24,8 +31,8 @@
   --good:#426651; --good-soft:#E3EBE4; --bad:#943F42; --bad-soft:#F3E3E1; --warn:#7A5A1E; --warn-soft:#F3EAD6;
   --radius:4px; --card-r:4px; --bw:1px; --fs:16px; --word:2.2rem; --pad:18px;
   --shadow:none; --cardbd:var(--line);
-  --ui:Arial,'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
-  --serif:Book,Georgia,'Noto Serif TC','Songti TC','PMingLiU',serif;
+  --ui:Arial,'Vocab Sans TC','Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+  --serif:Book,Georgia,'Vocab Serif TC','Noto Serif TC','Songti TC','PMingLiU',serif;
   --cover-ink:#202B28; --ivory:#FAF8F2;
 }
 :root[data-level="kid"]{ --bw:2px; --fs:19px; --word:2.9rem; --pad:20px }
@@ -286,7 +293,7 @@ body.deco::before,body.deco::after{ display:none }
 /* 頁首商標（手機首頁上方、電腦版導覽列左側共用） */
 .brand{ display:flex; align-items:center; font:inherit; color:var(--fg); background:none; border:0; padding:0; min-height:44px; cursor:pointer }
 .brand strong{ font:400 30px var(--serif); letter-spacing:-1px }
-.brand span{ font:14px serif; letter-spacing:4px; border-left:1px solid var(--line2); margin-left:18px; padding-left:20px }
+.brand span{ font:14px 'Vocab Serif TC',serif; letter-spacing:4px; border-left:1px solid var(--line2); margin-left:18px; padding-left:20px }
 .hm-mast{ position:relative; z-index:1; display:flex; align-items:center; height:64px; margin:-20px 0 0 }
 .hm-mast .brand strong{ font-size:24px }
 .hm-mast .brand span{ display:none }
@@ -298,7 +305,7 @@ body.deco::before,body.deco::after{ display:none }
 .hm-cover{ position:absolute; left:7%; right:7%; top:10%; color:var(--cover-ink) }
 .hm-kicker{ font:500 10px var(--ui); letter-spacing:2px }
 .hm-cover h1{ font:400 13.5vw/1 var(--serif); letter-spacing:-.05em; margin:12px 0 }
-.hm-cover h2{ font:400 16px/1.5 serif; letter-spacing:2px; margin:0; overflow-wrap:anywhere }
+.hm-cover h2{ font:400 16px/1.5 'Vocab Serif TC',serif; letter-spacing:2px; margin:0; overflow-wrap:anywhere }
 .hm-sub{ font:12px var(--ui); letter-spacing:1px; margin-top:8px; color:#3D4743 }
 .hm-start{ position:absolute; left:7%; bottom:7%; display:inline-flex; align-items:center; min-height:48px; padding:0 16px; border:1px solid var(--ivory);
   background:var(--ivory); color:#252821; font:14px var(--ui); letter-spacing:3px; cursor:pointer; border-radius:0; transition:background .2s }
@@ -309,14 +316,14 @@ body.deco::before,body.deco::after{ display:none }
 .hm-prog{ position:absolute; right:6%; bottom:9%; text-align:right; color:var(--ivory); font:italic 18px var(--serif); text-shadow:0 1px 3px rgba(0,0,0,.35) }
 .hm-prog small{ display:block; font:11px var(--ui); font-style:normal; letter-spacing:2px; margin-top:4px; color:var(--ivory) }
 .hm-head{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; padding:22px 0 14px; border-bottom:1px solid var(--line2) }
-.hm-head h2{ font:400 18px serif; letter-spacing:3px }
+.hm-head h2{ font:400 18px/1.4 'Vocab Serif TC',serif; letter-spacing:3px }
 .hm-head small,.hm-nums small{ font:10px var(--ui); letter-spacing:2px; color:var(--accent-text) }
 .hm-nums{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:22px 0 18px }
 .hm-nums div{ padding-left:12%; border-left:1px solid var(--line) }
 .hm-nums div:first-child{ padding-left:0; border:0 }
 .hm-nums small{ display:block; margin-bottom:6px }
 .hm-nums b{ display:block; font:400 36px/1 var(--serif); letter-spacing:-1px; font-variant-numeric:tabular-nums }
-.hm-status{ border-top:1px solid var(--line); color:var(--muted); font:16px/1.65 Georgia,'Noto Serif TC',serif }
+.hm-status{ border-top:1px solid var(--line); color:var(--muted); font:16px/1.65 Georgia,'Vocab Serif TC','Noto Serif TC',serif }
 .hm-status p{ padding:12px 0 0 }
 .hm-status p:last-child{ padding-bottom:12px }
 .hm-status:empty{ display:none }
@@ -412,7 +419,7 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 .hm-links button{counter-increment:link;min-height:66px}
 .hm-links button::before{content:counter(link,decimal-leading-zero);font:1.1rem var(--serif);color:var(--accent-text)}
 .hm-links button>span{flex:1;text-align:left}
-.hm-links .hm-lt{font:500 1.06rem var(--serif);letter-spacing:.06em}
+.hm-links .hm-lt{font:500 1.06rem/1.4 var(--serif);letter-spacing:.06em}
 .hm-nums b{font-size:clamp(36px,5vw,58px)}
 .hm-head{border-top:1px solid var(--line2);padding-top:20px;flex-wrap:wrap;gap:6px}
 .hm-head small{overflow-wrap:anywhere}
@@ -577,7 +584,7 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 .hm-go{ display:none }
 /* 註冊、登入：和首頁同一套封面。手機是上圖下表單；電腦是整片圖，表單放在右邊半透明面板 */
 .fld{ display:flex; flex-direction:column; gap:8px; min-width:0 }
-.fld label,.gt legend{ font:500 1rem var(--serif); letter-spacing:.06em }
+.fld label,.gt legend{ font:500 1rem/1.4 var(--serif); letter-spacing:.06em }
 .gate .btn,.acct .btn{ min-height:48px }
 .err-line{ color:var(--bad) } .err-line:empty{ display:none }
 .gt{ max-width:1350px } .gt .hm-fig{ height:clamp(232px,34svh,320px) }
@@ -614,6 +621,7 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 
 <main id="app"></main>
 
+<script src="assets/fonts/zh.js?v=zh1" async></script>
 <script src="assets/motion.js?v=1"></script>
 <script src="assets/cover-art.js?v=sky2"></script>
 <script id="appjs">
@@ -1107,7 +1115,10 @@ function viewTypeSetup(){
     ${will?`<button class="btn go" data-a="typing-go">開始（${will} 題）</button>`:`<p class="status">這個範圍沒有可以練的字。${cfg.scope==='today'?'今天還沒學過或複習過字，可以換成「這本已學過的全部」。':''}</p>`}
   </div>`;
 }
+/* 一輪開始時先把這輪的中文字體抓好 */
+function warmFont(){ if(S.warm||!window.ZHF) return; S.warm=true; const l=S.queue.map(e=>itemOf(e.id)).filter(Boolean), zh=l.map(i=>i.zh||'').join(''); ZHF.warm(zh+l.map(i=>i.exzh||'').join(''),zh) }
 function setEntry(){
+  warmFont();
   const e=S.queue[0];
   S.q=makeQ(e.id,e.kind==='practice'?'review':e.kind);
   if(e.first&&e.kind==='review'&&!S.practice&&isStuck(P.cards[e.id])){
