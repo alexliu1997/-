@@ -113,7 +113,7 @@
       let x1=ox+A[0]*dw, x2=ox+A[2]*dw;
       if(flip) x2=Math.max(x2,full-lim); else x2=Math.min(x2,lim);
       const v=(a,x)=>oy+(a||lineAt(line,(x-ox)/dw))*dh, y1=v(A[1],x1), y2=v(A[3],x2), up=Math.sin(Math.PI*p);
-      const x=x1+(x2-x1)*p, top=Math.min(floor+r+10,Math.max(floor+r,Math.min(y1,y2)-r)), base=Math.max(top,y1+(y2-y1)*p);
+      const x=x1+(x2-x1)*p, top=Math.min(floor+r+14,Math.max(floor+r,Math.min(y1,y2)-r)), base=Math.max(top,y1+(y2-y1)*p);
       const y=top+(base-top)*(1-up)+r*3*Math.max(0,-p,p-1)/.09;   // 升起前、落下後再往下沉，整顆藏到山後才消失
       el.style.width=el.style.height=r*2+'px'; el.style.left=x-r+'px'; el.style.top=y-r+'px';
       return {x,y,r,up};
