@@ -17,17 +17,32 @@ html[data-still] #app *, html[data-still] #app *::before, html[data-still] #app 
   .hm .hm-fig::after{ content:none }
   .hm-sky{ width:calc(100% - var(--hm-right)) }
 }
-/* 夜間模式：封面變成夜景，字改成象牙白 */
-.hm-img::after{ content:""; position:absolute; inset:0; opacity:0; background:linear-gradient(180deg,#2A4377 0%,#3A578F 48%,#2F4A78 100%); mix-blend-mode:multiply }
+/* 夜景：--night 由 cover-art.js 依時間設定（0 白天、1 晚上），和網站的淺色／深色設定無關 */
 .hm-img{ isolation:isolate }
-:root[data-theme=dark]{ --night:1 }
-@media (prefers-color-scheme:dark){ :root:not([data-theme=light]){ --night:1 } }
-.hm-img::after{ opacity:calc(var(--night,0)*.93) }
-:root[data-theme=dark] .hm-cover{ color:#FBF4E2 } :root[data-theme=dark] .hm-sub{ color:#DCE3E2 }
-:root[data-theme=dark] .hm-fig::before{ background:linear-gradient(0deg,#061523cc,transparent 30%),linear-gradient(115deg,#07162a8c,transparent 62%) }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme=light]) .hm-cover{ color:#FBF4E2 } :root:not([data-theme=light]) .hm-sub{ color:#DCE3E2 }
-  :root:not([data-theme=light]) .hm-fig::before{ background:linear-gradient(0deg,#061523cc,transparent 30%),linear-gradient(115deg,#07162a8c,transparent 62%) }
+.hm-img::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg,#2A4377 0%,#3A578F 48%,#2F4A78 100%); mix-blend-mode:multiply; opacity:calc(var(--night,0)*.93) }
+/* 太陽和月亮：蓋在夜色上面，用天空遮罩裁切，才會從山和房子後面升起落下 */
+.hm-orbs{ position:absolute; inset:0; z-index:1; -webkit-mask-size:cover; mask-size:cover; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat }
+.hm-orbs i{ position:absolute; display:block }
+.hm-dusk{ inset:0; opacity:0 }
+.hm-sun,.hm-moon{ border-radius:50%; visibility:hidden }
+.hm-sun{ background:rgb(var(--sun,255,214,120)) }
+.hm-moon{ background:#FBF1D6; opacity:calc(var(--night,0)*1.6) }
+.hm-sun::before,.hm-moon::before{ content:""; position:absolute; inset:-130%; z-index:-1; border-radius:50% }
+.hm-sun::before{ background:radial-gradient(closest-side,rgba(var(--sun,255,214,120),.36) 27%,rgba(var(--sun,255,214,120),.14) 55%,transparent) }
+.hm-moon::before{ background:radial-gradient(closest-side,rgba(255,241,205,.4) 27%,rgba(255,241,205,.13) 55%,transparent) }
+/* 封面的字跟著封面的日夜走 */
+.hm-cover,.hm-sub{ transition:color .5s }
+.hm-fig[data-sky=day] .hm-cover{ color:#202B28 } .hm-fig[data-sky=day] .hm-sub{ color:#3D4743 }
+.hm-fig[data-sky=night] .hm-cover{ color:#FBF4E2 } .hm-fig[data-sky=night] .hm-sub{ color:#DCE3E2 }
+.hm-fig[data-sky=night]::before{ background:linear-gradient(0deg,#061523cc,transparent 30%),linear-gradient(115deg,#07162a8c,transparent 62%) }
+/* 電腦版右邊面板：封面日夜和網站深淺色相反時，底色加厚一點，小字才清楚 */
+:root{ --pane-day:74%; --pane-night:90% }
+:root[data-theme=dark]{ --pane-day:82%; --pane-night:74% }
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]){ --pane-day:82%; --pane-night:74% } }
+@media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){
+  .hm::after{ transition:background-color .5s }
+  .hm:has(.hm-fig[data-sky=day])::after{ background:color-mix(in srgb,var(--bg) var(--pane-day),transparent) }
+  .hm:has(.hm-fig[data-sky=night])::after{ background:color-mix(in srgb,var(--bg) var(--pane-night),transparent) }
 }
 .hm-cover .ch{ display:inline-block; transform-origin:0 100% }
 .hm-prog{ display:flex; align-items:center; gap:12px }
@@ -163,6 +178,5 @@ mark{ background:var(--accent-soft); color:inherit; padding:0 1px }
 #app h1:focus{ outline:none }
 /* 春天橫圖的櫻花枝會落在標題後面，墊一層淡底讓字清楚 */
 @media (min-width:840px) and (min-height:480px), (min-width:900px) and (hover:hover){ .hm-fig:has([data-season=spring]) .hm-cover{ background:radial-gradient(closest-side,color-mix(in srgb,var(--spring-veil,#FBEBCB) 78%,transparent),transparent) -40px -46px/560px 260px no-repeat } }
-:root[data-theme=dark]{ --spring-veil:#223358 }
-@media (prefers-color-scheme:dark){ :root:not([data-theme=light]){ --spring-veil:#223358 } }
+.hm-fig[data-sky=night]{ --spring-veil:#223358 }
 #app [hidden]{ display:none!important }
