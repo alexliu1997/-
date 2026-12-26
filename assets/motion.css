@@ -28,7 +28,7 @@ html[data-still] #app *, html[data-still] #app *::before, html[data-still] #app 
 .hm-sun{ background:rgb(var(--sun,255,214,120)) }
 .hm-moon{ background:#FBF1D6; opacity:calc(var(--night,0)*1.6) }
 .hm-sun::before,.hm-moon::before{ content:""; position:absolute; inset:-130%; z-index:-1; border-radius:50% }
-.hm-sun::before{ background:radial-gradient(closest-side,rgba(var(--sun,255,214,120),.55) 27%,rgba(var(--sun,255,214,120),.2) 55%,transparent) }
+.hm-sun::before{ background:radial-gradient(closest-side,rgba(var(--sun,255,214,120),.36) 27%,rgba(var(--sun,255,214,120),.14) 55%,transparent) }
 .hm-moon::before{ background:radial-gradient(closest-side,rgba(255,241,205,.4) 27%,rgba(255,241,205,.13) 55%,transparent) }
 /* 封面的字跟著封面的日夜走 */
 .hm-cover,.hm-sub{ transition:color .5s }
