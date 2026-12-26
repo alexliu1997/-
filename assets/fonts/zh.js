@@ -8,20 +8,24 @@ var C='的。；我字一在源：有子上是很們個這，人天學了大生�
 /* 罕用字：每份的第一個字碼 */
 var T='2e80 2f7d 3099 3192 3293 3384 37d6 41db 4e42 50ca 535f 55bc 57b8 59bd 5b47 5d78 5fba 61c0 63fe 6618 6828 69e5 6ba0 6dab 6f7d 711d 72cd 7457 7648 7845 79f8 7bf8 7dd0 8020 824f 840f 8578 8715 8893 8a82 8d02 8f01 9143 92d9 943e 976d 999c 9b74 9d79 9f26 ff33 205b3 216e6 22d12 24259 25562 26ed5 28ae5'.split(' ');
 /* 已放在 index.html「core」那份的字 */
-var F=[['s4','Vocab Sans TC',400,1,'　、。〈〉《》「」『』【】・一七三上下不並中九也了二五些今代以休住你例供修個們停傳僅入八六冊再出分刪到前功加動十卡及只可台右名含告和哪單器四回國圍在址報填增多天如始姓子字存孩學完家寄密實寫對小少左己已師帳年底度式張強彙影後心必忘息悉想態成我或才打找拼按掉提換改效整數文料新斷日明昨是時暱曆更書最會月有期未本林果核案模次正此段每比沒法深淺測滑瀏無熟版率王現生用留畫當登發的目省看真知確碼示稱端第等答算範紀級結給經網線編練續置習翰翻老考聲聽背能自至色英著號表裝裡複要覽記設訴註詞試誌誰課調請讓資跟蹤較輯輸近返追送途這連週進過道適選還部都重量錄錯長開關阿除雜離雲電震靜面音響頁預題顯首騰驗高點龍！％（）＋，－／０１２３４５６７８９：；？＿～'],['s7','Vocab Sans TC',700,1,'　、。〈〉《》「」『』【】・一七三上下不中九了二五些今介休你係個全八六共冊再動十卡厲哪單四回國夜天太字學害對小已年彙很心必息悉打換數文新日暱曆最未本林核案棒次正段每沒淺測熟版王用的確稱第答級練習翰翻考背自色英表複要記詞誌課這連週過選還部量開間關雜面騰驗高龍！％（）＋，－／０１２３４５６７８９：；？～'],['t5','Vocab Serif TC',500,1,'　、。〈〉《》「」『』【】一七三上下不中九也了二五今介任你使來信個們先入八六冊再出分到功加務十卡原取名向和喜單四回國址填天始姓字學完寄密專小屬已師帳幫年幾度建彙待後心必忘恭我或手才打找把接換數文新日明是曆書最會有本林核桌機次段每沒測版牢王生用留登的直確碼第等箱級組結給經網練續習翰老考背能腦自英著號表補裡複要記設註詞試話誌認課請足跡輸近送這通連進過選還那都重開阿雜電面騰高點龍！％（）＋，－／０１２３４５６７８９：；？～'],['t7','Vocab Serif TC',700,1,'　、。〈〉《》「」『』【】一七三上下中九二五八六冊十單四回國字學小年建彙心必我文本林核次段版王的第級翰考自英表詞誌課雜騰高龍！％（）＋，－／０１２３４５６７８９：；？～']];
+var F=[['s4','Vocab Sans TC',400,'　、。〈〉《》「」『』【】・一七三上下不並中九也了二五些今代以休住你例供修個們停傳僅入八六冊再出分刪到前功加動十卡及只可台右名含告和哪單器四回國圍在址報填增多天如始姓子字存孩學完家寄密實寫對小少左己已師帳年底度式張強彙影後心必忘息悉想態成我或才打找拼按掉提換改效整數文料新斷日明昨是時暱曆更書最會月有期未本林果核案模次正此段每比沒法深淺測滑瀏無熟版率王現生用留畫當登發的目省看真知確碼示稱端第等答算範紀級結給經網線編練續置習翰翻老考聲聽背能自至色英著號表裝裡複要覽記設訴註詞試誌誰課調請讓資跟蹤較輯輸近返追送途這連週進過道適選還部都重量錄錯長開關阿除雜離雲電震靜面音響頁預題顯首騰驗高點龍！％（）＋，－／０１２３４５６７８９：；？＿～'],['s7','Vocab Sans TC',700,'　、。〈〉《》「」『』【】・一七三上下不中九了二五些今介休你係個全八六共冊再動十卡厲哪單四回國夜天太字學害對小已年彙很心必息悉打換數文新日暱曆最未本林核案棒次正段每沒淺測熟版王用的確稱第答級練習翰翻考背自色英表複要記詞誌課這連週過選還部量開間關雜面騰驗高龍！％（）＋，－／０１２３４５６７８９：；？～'],['t5','Vocab Serif TC',500,'　、。〈〉《》「」『』【】一七三上下不中九也了二五今介任你使來信個們先入八六冊再出分到功加務十卡原取名向和喜單四回國址填天始姓字學完寄密專小屬已師帳幫年幾度建彙待後心必忘恭我或手才打找把接換數文新日明是曆書最會有本林核桌機次段每沒測版牢王生用留登的直確碼第等箱級組結給經網練續習翰老考背能腦自英著號表補裡複要記設註詞試話誌認課請足跡輸近送這通連進過選還那都重開阿雜電面騰高點龍！％（）＋，－／０１２３４５６７８９：；？～'],['t7','Vocab Serif TC',700,'　、。〈〉《》「」『』【】一七三上下中九二五八六冊十單四回國字學小年建彙心必我文本林核次段版王的第級翰考自英表詞誌課雜騰高龍！％（）＋，－／０１２３４５６７８９：；？～']];
 var BL=[[0x2e80,0x9fff],[0xf900,0xfaff],[0xfe30,0xfe4f],[0xff00,0xffef],[0x20000,0x3fffd]];
 var hx=function(n){ return n.toString(16) };
 function rng(a){ a.sort(function(x,y){ return x-y }); var o=[],i=0,j; while(i<a.length){ j=i; while(a[j+1]===a[j]+1) j++; o.push('U+'+hx(a[i])+(j>i?'-'+hx(a[j]):'')); i=j+1 } return o.join() }
 function cps(s){ return Array.from(s,function(c){ return c.codePointAt(0) }) }
 try{
-  var com=cps(C.join('')).sort(function(x,y){ return x-y }), tail=T.map(function(t,i){ var a=parseInt(t,16), b=i+1<T.length?parseInt(T[i+1],16)-1:0x3fffd, r=[];
-    BL.forEach(function(k){ var lo=Math.max(a,k[0]), hi=Math.min(b,k[1]); if(lo>hi) return; com.forEach(function(c){ if(c<lo||c>hi) return; if(c>lo) r.push([lo,c-1]); lo=c+1 }); if(lo<=hi) r.push([lo,hi]) });
-    return r.map(function(x){ return 'U+'+hx(x[0])+(x[1]>x[0]?'-'+hx(x[1]):'') }).join() });
-  var css='';
-  F.forEach(function(f){ var core=new Set(cps(f[4])), face=function(n,u){ if(u) css+='@font-face{font-family:"'+f[1]+'";font-weight:'+f[2]+';font-display:swap;src:url('+D+f[0]+'-'+n+'.woff2) format("woff2");unicode-range:'+u+'}\n' };
-    C.forEach(function(s,i){ face(i,rng(cps(s).filter(function(c){ return !core.has(c) }))) });
-    if(f[3]) tail.forEach(function(u,i){ face(C.length+i,u) }) });
-  var st=document.createElement('style'); st.id='zhfont'; st.textContent=css; document.head.appendChild(st);
+  /* 罕用字的範圍要扣掉常用字：從小到大掃一次 */
+  var com=cps(C.join('')).sort(function(x,y){ return x-y }), k=0, tail=T.map(function(t,i){ var a=parseInt(t,16), b=i+1<T.length?parseInt(T[i+1],16)-1:0x3fffd, r=[], put=function(x,y){ if(x<=y) r.push('U+'+hx(x)+(y>x?'-'+hx(y):'')) };
+    BL.forEach(function(q){ var lo=Math.max(a,q[0]), hi=Math.min(b,q[1]); if(lo>hi) return; while(k<com.length&&com[k]<lo) k++; while(k<com.length&&com[k]<=hi){ put(lo,com[k]-1); lo=com[k++]+1 } put(lo,hi) });
+    return r.join() });
+  var cc=C.map(cps);
+  var add=function(list,part){ var css=''; list.forEach(function(f){ var core=new Set(cps(f[3])), face=function(n,u){ if(u) css+='@font-face{font-family:"'+f[1]+'";font-weight:'+f[2]+';font-display:swap;src:url('+D+f[0]+'-'+n+'.woff2) format("woff2");unicode-range:'+u+'}' };
+      if(part!==2) cc.forEach(function(s,i){ face(i,rng(s.filter(function(c){ return !core.has(c) }))) });
+      if(part!==1) tail.forEach(function(u,i){ face(C.length+i,u) }) });
+    var st=document.createElement('style'); st.className='zhfont'; st.textContent=css; document.head.appendChild(st) };
+  /* 一般粗細的常用字先登記；粗體和罕用字等畫面閒下來再登記，手機開頁比較順 */
+  var A=[F[0],F[2]], B=[F[1],F[3]], rest=function(){ add(A,2); add(B) };
+  add(A,1); if(window.requestIdleCallback) requestIdleCallback(rest,{timeout:3000}); else setTimeout(rest,1200);
 }catch(e){}
 /* 先把這一輪要用的字抓好，換題時就不會先看到裝置字體 */
 window.ZHF={warm:function(sans,serif){ try{ if(!document.fonts) return; if(sans) document.fonts.load('400 16px "Vocab Sans TC"',sans).catch(function(){}); if(serif) document.fonts.load('500 16px "Vocab Serif TC"',serif).catch(function(){}) }catch(e){} }};
