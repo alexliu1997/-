@@ -1,7 +1,7 @@
 /* 首頁封面：依季節換圖，並在圖上畫會動的細節（雪、花瓣、海面反光、落葉、窗光、夜空）。
    ・封面的 DOM 只建立一次，首頁重畫時搬回去用，圖片和動畫都不會閃一下重來。
    ・位置都用「圖片座標 0～1」記，手機直圖、電腦橫圖和左右翻轉都對得準。
-   ・太陽和月亮跟著裝置時間走：6 點日出、18 點日落，白天太陽、晚上月亮。圖裡沒有畫太陽，
+   ・太陽和月亮跟著裝置時間走：日出、日落用台灣當天的時刻，白天太陽、晚上月亮。圖裡沒有畫太陽，
      兩個都放在 .hm-orbs，用「天空遮罩」(*-sky.webp) 裁掉，所以會從山、樹、房子後面升起落下。
    ・夜景也跟著時間走，和網站的淺色／深色設定無關；.hm-fig[data-sky] 決定封面字的顏色。
    ・動畫關閉（系統減少動態、或「我的」頁關掉）時不會動，但太陽和月亮仍在當下時間的位置。 */
@@ -9,17 +9,29 @@
   'use strict';
   const SEASONS=['winter','spring','summer','autumn'];
   const TEST=/(^|\.)githack\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
-  let testSeason=TEST&&(/[?&]season=(\w+)/.exec(location.search)||[])[1]; if(!SEASONS.includes(testSeason)) testSeason=null;
-  function season(){
-    if(testSeason) return testSeason;
-    return SEASONS[Math.floor(((new Date().getMonth()+1)%12)/3)];
-  }
-  const VER='?v=sky1', RISE=6, SET=18;
-  let testHour=TEST&&/[?&]hour=([\d.]+)/.exec(location.search); testHour=testHour?+testHour[1]:null;
+  /* 只有測試網址能指定：?season=winter|spring|summer|autumn（用冬至、春分、夏至、秋分那天）、?hour=0～24 */
+  const DAYS={winter:[11,22],spring:[2,20],summer:[5,21],autumn:[8,23]}, arg=k=>TEST?new URLSearchParams(location.search).get(k):null;
+  const dayOf=s=>{ const y=new Date().getFullYear(); return DAYS[s]?new Date(y,DAYS[s][0],DAYS[s][1]):null };
+  let testDay=dayOf(arg('season')), testHour=arg('hour')==null?null:+arg('hour');
+  const today=()=>testDay||new Date();
+  const season=()=>SEASONS[Math.floor(((today().getMonth()+1)%12)/3)];
+  const VER='?v=sky1';
   const hour=()=>{ if(testHour!=null) return testHour; const d=new Date(); return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600 };
+  /* 台灣當天的日出、日落（小時，台灣時間）。用 NOAA 公式和台灣中部的位置（北緯 24、東經 121）算，不用連網。
+     套在裝置當地的時鐘上，所以在國外也是白天看太陽、晚上看月亮。 */
+  let sunKey='', sunMemo=null;
+  function sunTimes(){
+    const d=today(), k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(); if(k===sunKey) return sunMemo;
+    const rad=Math.PI/180, lat=24*rad, lon=121, y0=Date.UTC(d.getFullYear(),0,1), n=(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-y0)/864e5, len=(Date.UTC(d.getFullYear()+1,0,1)-y0)/864e5;
+    const g=2*Math.PI/len*(n-1/3), c=Math.cos, s=Math.sin;   // 台灣中午約是世界時 4 點
+    const eq=229.18*(.000075+.001868*c(g)-.032077*s(g)-.014615*c(2*g)-.040849*s(2*g));
+    const dec=.006918-.399912*c(g)+.070257*s(g)-.006758*c(2*g)+.000907*s(2*g)-.002697*c(3*g)+.00148*s(3*g);
+    const ha=Math.acos(c(90.833*rad)/(c(lat)*c(dec))-Math.tan(lat)*Math.tan(dec))/rad, noon=720-4*lon-eq+480;
+    sunKey=k; return sunMemo={rise:(noon-4*ha)/60,set:(noon+4*ha)/60};
+  }
   const ease=x=>{ x=Math.min(1,Math.max(0,x)); return x*x*(3-2*x) };
   /* 夜色 0～1：日出、日落前後各 40 分鐘慢慢換 */
-  const nightAt=h=>h<12?1-ease((h-RISE+.67)/1.34):ease((h-SET+.67)/1.34);
+  const nightAt=(h,t)=>h<12?1-ease((h-t.rise+.67)/1.34):ease((h-t.set+.67)/1.34);
   /* 圖上的重點位置：lamp 窗光、smoke 煙囪、sea 海面範圍、town 夜裡會亮燈的範圍、r 太陽半徑（佔圖寬）
      arc 日出和日落的位置 [u,v,u,v]，v 填 0 代表用那裡的天際線；arcF 是電腦版左右翻轉時用的 */
   const SPOT={
@@ -91,8 +103,9 @@
   function sky(){
     if(!geo||!fig) return;
     const h=hour()%24, {W,H,ox,oy,dw,dh,full,flip,fx,s,spot,line}=geo, cov=fig.querySelector('.hm-cover');
-    night=nightAt(h); stage.style.setProperty('--night',night.toFixed(3));
-    const mode=night>=.5?'night':'day'; if(fig.dataset.sky!==mode) fig.dataset.sky=mode;
+    const T=sunTimes(), gap=24-T.set+T.rise, m=(h-T.set+24)%24;
+    night=nightAt(h,T); stage.style.setProperty('--night',night.toFixed(3));
+    const mode=night>=.62?'night':'day'; if(fig.dataset.sky!==mode) fig.dataset.sky=mode;
     const S=fx?1.05:1, floor=((cov?cov.offsetTop+cov.offsetHeight:H*.3)-H*.6)/S+H*.6;
     const put=(el,p,r)=>{
       const on=p>-.09&&p<1.09; el.style.visibility=on?'visible':'hidden'; if(!on) return null;
@@ -104,9 +117,9 @@
       el.style.width=el.style.height=r*2+'px'; el.style.left=x-r+'px'; el.style.top=y-r+'px';
       return {x,y,r,up};
     };
-    const pr=Math.max(13,spot.r*dw), a=put(sun,(h-RISE)/(SET-RISE),pr), b=put(moon,((h-SET+24)%24>18?(h-SET+24)%24-24:(h-SET+24)%24)/(24-SET+RISE),Math.max(13,Math.min(pr,.028*dw)));
+    const pr=Math.max(13,spot.r*dw), a=put(sun,(h-T.rise)/(T.set-T.rise),pr), b=put(moon,(m>21?m-24:m)/gap,Math.max(13,Math.min(pr,.028*dw)));
     if(a){ const k=Math.pow(1-Math.max(0,a.up),2.2), c0=SUN[s][0].split(','), c1=SUN[s][1].split(','); stage.style.setProperty('--sun',c0.map((v,i)=>Math.round(+v+(c1[i]-v)*k)).join(',')) }
-    const near=Math.min(Math.abs(h-RISE),Math.abs(h-SET)); dusk.style.opacity=(Math.exp(-Math.pow(near/.85,2))*.75).toFixed(3);
+    const near=Math.min(Math.abs(h-T.rise),Math.abs(h-T.set)); dusk.style.opacity=(Math.exp(-Math.pow(near/.85,2))*.75).toFixed(3);
     if(a) dusk.style.background='radial-gradient('+Math.round(dw*.62)+'px '+Math.round(dh*.4)+'px at '+Math.round(a.x)+'px '+Math.round(a.y)+'px,rgba(240,122,62,.75),rgba(240,140,90,.3) 45%,transparent)';
     geo.moon=b&&{x:((flip?full-b.x:b.x)-full*.5)*S+full*.5,y:(b.y-H*.6)*S+H*.6,r:b.r*S+3};
   }
@@ -133,7 +146,7 @@
   }
   function frame(now,once){
     if(!geo) return;
-    const dt=once?.016:Math.min(.05,(now-last)/1000||.016), t=now/1000, {W,H,dpr,s,spot,at,dw,flip}=geo, dark=night>=.5, m=geo.moon; last=now;
+    const dt=once?.016:Math.min(.05,(now-last)/1000||.016), t=now/1000, {W,H,dpr,s,spot,at,dw,flip}=geo, dark=night>=.62, m=geo.moon; last=now;
     px+=(tx-px)*Math.min(1,dt*4); py+=(ty-py)*Math.min(1,dt*4);
     img.style.setProperty('--px',px.toFixed(2)+'px'); img.style.setProperty('--py',py.toFixed(2)+'px');
     cx.setTransform(dpr,0,0,dpr,0,0); cx.clearRect(0,0,W,H);
@@ -199,7 +212,7 @@
   setInterval(tick,30000);
   /* 滑鼠移動時，遠景和近景輕輕錯開 */
   window.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse'||!stage||!stage.isConnected) return; tx=(.5-e.clientX/innerWidth)*18; ty=(.5-e.clientY/innerHeight)*10 },{passive:true});
-  window.DWCover={apply,refresh,season,hour};
+  window.DWCover={apply,refresh,season,hour,sunTimes};
   /* 只有測試網址才有：指定時間或季節看效果，傳 null 回到現在 */
-  if(TEST){ window.DWCover.setHour=h=>{ testHour=h; tick() }; window.DWCover.setSeason=s=>{ testSeason=s; refresh() } }
+  if(TEST){ window.DWCover.setHour=h=>{ testHour=h; tick() }; window.DWCover.setSeason=s=>{ testDay=dayOf(s); refresh() }; window.DWCover.day=today }
 })();
