@@ -56,8 +56,8 @@
     'autumn-portrait':[.636,.632,.631,.628,.631,.635,.638,.633,.628,.63,.626,.623,.621,.625,.63,.629,.631,.637,.638,.636,.636,.626,.622,.616,.615,.611,.603,.601,.601,.594,.576,.566,.538,.509,.509,.522,.555,.564,.571,.577,.583,.588,.582,.577,.573,.575,.581,.556,.586]
   };
   const lineAt=(L,u)=>{ const x=Math.min(1,Math.max(0,u))*48, i=Math.min(47,x|0); return L[i]+(L[i+1]-L[i])*(x-i) };
-  /* 太陽高掛時和靠近地平線時的顏色 */
-  const SUN={ winter:['255,220,140','246,150,72'], spring:['255,200,128','238,122,70'], summer:['255,214,120','240,120,58'], autumn:['222,122,62','212,92,48'] };
+  /* 太陽高掛時和靠近地平線時的顏色。天空是奶油色，正午的顏色也要夠深才看得清楚 */
+  const SUN={ winter:['246,166,74','240,128,58'], spring:['246,160,90','236,112,66'], summer:['247,160,48','238,108,48'], autumn:['222,122,62','212,92,48'] };
   const TAU=Math.PI*2, rnd=(a,b)=>a+R()*(b-a);
   let R=(function(){ let s=20261222; return ()=>((s=s*16807%2147483647)/2147483647) })();   // 裝飾專用亂數，不影響出題
   const rr=rnd;
@@ -118,7 +118,7 @@
       el.style.width=el.style.height=r*2+'px'; el.style.left=x-r+'px'; el.style.top=y-r+'px';
       return {x,y,r,up};
     };
-    const pr=Math.max(13,spot.r*dw), a=put(sun,(h-T.rise)/(T.set-T.rise),pr), b=put(moon,(m>21?m-24:m)/gap,Math.max(13,Math.min(pr,.028*dw)));
+    const pr=Math.max(15,spot.r*dw), a=put(sun,(h-T.rise)/(T.set-T.rise),pr), b=put(moon,(m>21?m-24:m)/gap,Math.max(13,Math.min(pr,.028*dw)));
     if(a){ const k=Math.pow(1-Math.max(0,a.up),2.2), c0=SUN[s][0].split(','), c1=SUN[s][1].split(','); stage.style.setProperty('--sun',c0.map((v,i)=>Math.round(+v+(c1[i]-v)*k)).join(',')) }
     const near=Math.min(Math.abs(h-T.rise),Math.abs(h-T.set)); dusk.style.opacity=(Math.exp(-Math.pow(near/.85,2))*.75).toFixed(3);
     if(a) dusk.style.background='radial-gradient('+Math.round(dw*.62)+'px '+Math.round(dh*.4)+'px at '+Math.round(a.x)+'px '+Math.round(a.y)+'px,rgba(240,122,62,.75),rgba(240,140,90,.3) 45%,transparent)';
