@@ -2089,7 +2089,7 @@ function viewTDetail(){
         <div><span class="note">功課答對率</span><b>${sum('tot')?Math.round(sum('ok')/sum('tot')*100)+'%':'—'}</b></div>
         <div><span class="note">目前連續</span><b>${lastR?lastR.st:0} 天</b></div>
         <div><span class="note">最近回報</span><b>${lastR?mmdd(lastR.d):'—'}</b></div></div>
-      <p class="note">顏色越深，當天練的越多（新字＋複習＋打字，含自選）。有框線的日子代表功課完成。點日期看細節。</p>
+      <p class="note">顏色越深，當天練得越多（新字＋複習＋打字，含自選）。有框線的日子代表功課完成。點日期看細節。</p>
       <div class="ymon">${months.join('')}</div></div>
     ${detail}
     <div class="card stack"><h2>答題統計（全部紀錄）</h2>
@@ -2138,7 +2138,7 @@ function viewTeacher(){
       ${uiFlag.nameMsg?`<p class="note" aria-live="polite">${esc(uiFlag.nameMsg)}</p>`:''}</div>`})():''}
     ${uiFlag.linkerr?`<p class="note" style="color:var(--bad)">${esc(uiFlag.linkerr)}</p>`:''}
     ${uiFlag.warn?`<p class="banner no" role="alert">${esc(uiFlag.warn)}</p>`:''}
-    ${Object.keys(T.codes||{}).length?`<details data-codes ${uiFlag.codesOpen?'open':''}><summary><b>已產生過的代碼</b> <span class="note">${Object.keys(T.codes).length} 個</span></summary><div class="stack" style="gap:4px;margin-top:6px">${Object.entries(T.codes).sort((a,b)=>a[0].localeCompare(b[0])).map(([c,v])=>`<div class="row" style="gap:8px;align-items:center"><span style="flex:1 1 auto">${esc(c)}${v.who?`（${esc(v.who)}）`:''}・${v.lv==='kid'?'國小':'國中高中'}</span>${uiFlag.delc===c?`<span class="note">刪除這個代碼？</span><button class="btn small" data-a="delc-yes" data-c="${esc(c)}">確定</button><button class="btn ghost small" data-a="delc-no">取消</button>`:`<button class="btn ghost small" data-a="delc" data-c="${esc(c)}" aria-label="刪除代碼 ${esc(c)}">刪除</button>`}</div>`).join('')}</div>${uiFlag.delmsg?`<p class="note" aria-live="polite">${esc(uiFlag.delmsg)}</p>`:''}</details>`:''}
+    ${Object.keys(T.codes||{}).length?`<details data-codes ${uiFlag.codesOpen?'open':''}><summary><b>已產生過的代碼</b> <span class="note">${Object.keys(T.codes).length} 個</span></summary><div class="stack" style="gap:4px;margin-top:6px">${Object.entries(T.codes).sort((a,b)=>a[0].localeCompare(b[0])).map(([c,v])=>`<div class="row" style="gap:8px;align-items:center"><span style="flex:1 1 auto">${esc(c)}${v.who?`（${esc(v.who)}）`:''}・${v.lv==='kid'?'國小':'國中・高中'}</span>${uiFlag.delc===c?`<span class="note">刪除這個代碼？</span><button class="btn small" data-a="delc-yes" data-c="${esc(c)}">確定</button><button class="btn ghost small" data-a="delc-no">取消</button>`:`<button class="btn ghost small" data-a="delc" data-c="${esc(c)}" aria-label="刪除代碼 ${esc(c)}">刪除</button>`}</div>`).join('')}</div>${uiFlag.delmsg?`<p class="note" aria-live="polite">${esc(uiFlag.delmsg)}</p>`:''}</details>`:''}
     <p class="note">${MODE.on?'學生第一次打開連結時，要自己註冊帳號和密碼。':'這個連結只用來區分是誰，不是密碼。'}進度會跟著學生存到雲端，換裝置也能接著背。</p></div></div>
   </div></div>`;
 }
