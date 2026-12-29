@@ -441,8 +441,8 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 #app[data-page=done] .title{font-size:2rem}
 .wrap .book{padding-block:18px;border-block-start:1px solid var(--line)}
 .wrap .cover{border-radius:1px 4px 4px 1px;box-shadow:inset 5px 0 #0002,inset 6px 0 #fff5;position:relative;padding:12px 8px 10px 14px;font-family:var(--serif);background:#254c45!important;color:#fff5db}
-.wrap .book:nth-of-type(3n+2) .cover{background:#83472e!important}
-.wrap .book:nth-of-type(3n+3) .cover{background:#38546c!important}
+.wrap .book.cv1 .cover{background:#83472e!important}
+.wrap .book.cv2 .cover{background:#38546c!important}
 .wrap .cover::after{content:"";position:absolute;bottom:9px;left:14px;right:8px;height:3px;border-block:1px solid #efd9a5}
 .wrap .cover span{-webkit-line-clamp:4}
 .wrap .bk-name{font-size:1.28rem}
@@ -616,13 +616,14 @@ body.hastab{ padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
 .acct select{ min-height:48px }
 </style>
 <link rel="stylesheet" href="assets/seasons.css">
-<link rel="stylesheet" href="assets/motion.css?v=3">
+<link rel="stylesheet" href="assets/motion.css?v=4">
 <link rel="stylesheet" href="assets/layout.css?v=2">
 
 <main id="app"></main>
 
 <script src="assets/fonts/zh.js?v=zh1" async></script>
-<script src="assets/motion.js?v=1"></script>
+<script src="assets/number-flow.js?v=1" async></script>
+<script src="assets/motion.js?v=2"></script>
 <script src="assets/cover-art.js?v=sky2"></script>
 <script id="appjs">
 (function(){
@@ -1076,7 +1077,7 @@ function buildSession(practice,scope){
     q=mk(pl.rev,'review').concat(mk(pl.nw,'new'));
   }
   if(!q.length) return null;
-  S={queue:q,total:q.length,firstLeft:q.length,practice:!!practice,scope:scope||null,ok:0,tot:0,phase:'ask',q:null,last:null};
+  S={queue:q,total:q.length,firstLeft:q.length,practice:!!practice,scope:scope||null,ok:0,tot:0,phase:'ask',q:null,last:null,st0:streakCount()};
   setEntry();
   return S;
 }
@@ -1096,7 +1097,7 @@ function buildTyping(sid){
   const cfg=tcfg(), list=tselect(sid,cfg);
   if(!list.length) return null;
   const q=shuffle(list).map(x=>({id:x.id,kind:'practice',first:true}));
-  S={queue:q,total:q.length,firstLeft:q.length,practice:true,typing:true,hl:0,scope:null,ok:0,tot:0,phase:'ask',q:null,last:null};
+  S={queue:q,total:q.length,firstLeft:q.length,practice:true,typing:true,hl:0,scope:null,ok:0,tot:0,phase:'ask',q:null,last:null,st0:streakCount()};
   setEntry();
   return S;
 }
@@ -1194,6 +1195,14 @@ let moreIO=null;
 function watchMore(){ const b=app.querySelector('.more'); if(moreIO) moreIO.disconnect(); if(!b||!('IntersectionObserver' in window)) return; moreIO=new IntersectionObserver(e=>{ if(e.some(x=>x.isIntersecting)) showMore(b) },{rootMargin:'900px'}); moreIO.observe(b) }
 const ringSVG=(pct,cls)=>`<svg class="${cls||''}" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16.2"/><circle class="v" cx="18" cy="18" r="16.2" pathLength="100" stroke-dasharray="100" style="stroke-dashoffset:${100-pct}${pct?'':';opacity:0'}"/></svg>`;
 const posTag=it=>it.pos?`<span class="pos">${esc(it.pos)}</span>`:'';
+/* 例句裡的目標單字用螢光筆畫起來；找字的規則和考題一樣(clozeOf)，找不到就照原樣顯示。
+   只用在單字卡，考題的句子不會標。片語一個字畫一筆，換行時才不會斷掉 */
+const PEN=[['M1 16.5C24 13 68 16.5 99 12.5','M98 19.5C70 17.5 30 21 3 18'],['M1 13.5C30 15.5 72 12.5 99 15.5','M98 18C64 21 34 17 2 20'],['M1 15.5C20 12.5 76 14 99 13.5','M97 20C72 18 28 19.5 3 17.5']];
+function markEx(it){
+  const w=FX&&clozeOf(it), ex=it.ex, m=w&&new RegExp('(^|[^A-Za-z])'+escRe(w)+'(?![A-Za-z])').exec(ex); if(!m) return esc(ex);
+  const i=m.index+m[1].length, L=w.split(' '), last=L.length-1;
+  return esc(ex.slice(0,i))+L.map((x,k)=>{ const p=PEN[(x.length+k)%3]; return `<mark class="hl" style="--k:${k}"><svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"${k<last?' class="on"':''}><path pathLength="1" stroke-width="15" d="${p[0]}"/><path pathLength="1" stroke-width="11" d="${p[1]}"/></svg>${esc(x)}</mark>` }).join(' ')+esc(ex.slice(i+w.length));
+}
 function wordCard(it,opts){
   opts=opts||{};
   return `<div class="card idx stack">
@@ -1202,7 +1211,7 @@ function wordCard(it,opts){
       ${it.kk?`<div class="kk">[${esc(it.kk)}]</div>`:''}
     </div>${spkBtn(it.w)}</div>
     <div class="row">${posTag(it)}<span class="zh">${esc(it.zh)}</span></div>
-    ${it.ex?`<div class="ex"><span class="en">${esc(it.ex)}</span>${it.exzh?`<span class="cn">${esc(it.exzh)}</span>`:''}</div>`:''}
+    ${it.ex?`<div class="ex"><span class="en">${markEx(it)}</span>${it.exzh?`<span class="cn">${esc(it.exzh)}</span>`:''}</div>`:''}
     ${it.colloc?`<div class="colloc">${esc(it.colloc)}</div>`:''}
     ${opts.extra||''}
   </div>`;
@@ -1458,18 +1467,20 @@ function viewHome(){
 function viewBooks(){
   const hs=hwSets();
   const hc=hs.length>1?hwCur(hs):null;   // 只有一本功課就不用選
-  const cur=hs.length?hs.map(s=>{ const p=setProg(s), now=hc===s, fin=p.n>0&&p.l>=p.n;
+  const cur=hs.length?[...hs].sort((a,b)=>(b===hc)-(a===hc)).map(s=>{ const p=setProg(s), now=hc===s, fin=p.n>0&&p.l>=p.n;
     const pick=!hc?'':now?'<span class="pill-s">正在背</span>':fin?'<span class="note">已學完</span>'
       :`<button class="btn soft small" data-a="hw-focus" data-id="${s.id}" aria-label="改成先背${esc(s.name)}">改背這本</button>`;
-    return `<div class="book">${coverHTML(s)}<div class="bk-body"><div class="bk-name">${esc(s.name)}</div><div class="bk-sub">老師出的功課</div>
+    return `<div class="book cv${hs.indexOf(s)%3}" data-k="${s.id}">${coverHTML(s)}<div class="bk-body"><div class="bk-name">${esc(s.name)}</div><div class="bk-sub">老師出的功課</div>
       <div class="bk-prog"><span>已學：${p.l}/${p.n} 字</span><div class="bar"><i style="width:${p.pct}%"></i></div></div>${pick?`<div class="bk-foot"><span></span>${pick}</div>`:''}</div></div>`;
   }).join(''):'<p class="lead">老師還沒有出功課。可以從下面的書桌挑一本來練習。</p>';
   const desk=OFF.sets.filter(s=>!s.hidden&&s.items.length&&!hs.includes(s)).concat(P.sets);
   const hasHw=hwItems().length>0;   // 有老師功課時首頁只顯示功課，所以維持進單字本頁
+  const ord=[...desk], on=hasHw?null:desk.find(s=>s.id===P.last);   // 沒有功課時，選來背的那本排最前面
+  if(on) desk.splice(0,0,...desk.splice(desk.indexOf(on),1));
   const rows=desk.map(s=>{ const p=setProg(s), pl=planSet(s), todo=pl.rev.length+pl.nw.length, mine=P.sets.includes(s);
-    return `<div class="card book">${coverHTML(s)}<div class="bk-body"><div class="bk-name">${esc(s.name)}</div>
+    return `<div class="card book cv${ord.indexOf(s)%3}" data-k="${s.id}">${coverHTML(s)}<div class="bk-body"><div class="bk-name">${esc(s.name)}</div>
       <div class="bk-prog"><span>已學：${p.l}/${p.n} 字${todo&&p.n?`・今天 ${todo}`:''}</span><div class="bar"><i style="width:${p.pct}%"></i></div></div>
-      <div class="bk-foot"><span class="note">${mine?'我的單字本':'老師的單字本'}</span><span class="row" style="gap:8px">${mine&&!hasHw?`<button class="btn ghost small" data-a="open-set" data-id="${s.id}">編輯</button>`:''}<button class="btn soft small" data-a="${!hasHw?'pick-set':todo?'start-set':'open-set'}" data-id="${s.id}">學習此書</button></span></div></div></div>`;
+      <div class="bk-foot">${s===on?'<span class="pill-s">正在背</span>':`<span class="note">${mine?'我的單字本':'老師的單字本'}</span>`}<span class="row" style="gap:8px">${mine&&!hasHw?`<button class="btn ghost small" data-a="open-set" data-id="${s.id}">編輯</button>`:''}<button class="btn soft small" data-a="${!hasHw?'pick-set':todo?'start-set':'open-set'}" data-id="${s.id}">學習此書</button></span></div></div></div>`;
   }).join('');
   const canAdd=P.sets.length<MAX_SETS;
   return `<div class="wrap fluid">${backBtn()}
@@ -1654,6 +1665,17 @@ function stampSVG(){
     <g fill="currentColor" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle"><text font-size="10.5" letter-spacing="2"><textPath href="#stp" startOffset="50%">THE DAILY WORD</textPath></text><text font-size="10" letter-spacing="1.6"><textPath href="#stb" startOffset="50%">DAY ${streakCount()}</textPath></text>
     <text x="64" y="61" font-size="21">${pad(a[2])} ${M[a[1]-1]}</text><text x="64" y="78" font-size="12.5" letter-spacing="2">${a[0]}</text></g></svg>`;
 }
+/* 打卡票：今天第一次完成時，撕下票根會蓋上郵戳。打卡在 finish() 已經記好，撕不撕都算；
+   動畫關掉、或今天稍早打過卡，就直接給蓋好郵戳的票 */
+function ticketHTML(){
+  const stamp=FX&&stampSVG(); if(!stamp) return '';   // 沒載入 assets 的單檔版不放
+  const n=streakCount(), d=new Date(dnum(todayStr())*86400000), k=(S.log||[]).length, ask=FX.on()&&!S.torn&&S.st0!==n;
+  return `<section class="tk${ask?'':' torn'}" tabindex="-1" aria-label="今天的打卡票"><div class="tk-in">
+    <div class="tk-main"><div class="tk-art" style="background-image:url(assets/${window.DWCover?DWCover.season():'winter'}-portrait.webp)"></div>
+      <div class="tk-side"><div class="tk-slot">${stamp}</div><b lang="en">The Daily Word</b><span>${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日${k?`・${k} 個字`:''}</span></div></div>
+    ${ask?`<button type="button" class="tk-stub" aria-label="第 ${n} 天，撕下票根蓋郵戳"><small>第</small><b>${n}</b><small>天</small><i>往外撕</i></button>`:''}</div>
+    ${ask?'<p class="note" role="status">今天已經打卡了。撕下票根，會蓋上今天的郵戳。</p>':''}</section>`;
+}
 function recapHTML(){
   const L=(S.log||[]).slice().sort((a,b)=>a.ok-b.ok), miss=L.filter(x=>!x.ok).length; if(!L.length) return '';
   return `<div class="card stack"><div class="row between"><h2>這次練的字</h2><span class="note">${miss?`${miss} 個要再加強`:'全部一次答對'}</span></div>
@@ -1666,19 +1688,19 @@ function viewDone(){
     const s=findSet(S.scope), items=s?s.items:[];
     const tm=items.filter(x=>P.cards[x.id]&&P.cards[x.id].due<=addDays(t,1)).length;
     return `<div class="wrap"><div class="card idx done-top">
-      <h1 class="title">${kid?'這本練完了！':'練習完成'}</h1>${stampSVG()}${scoreRing()}
-      <div class="grid3"><div class="stat"><b>${streakCount()}</b><span>連續天數</span></div>
+      <h1 class="title">${kid?'這本練完了！':'練習完成'}</h1>${scoreRing()}
+      <div class="grid3"><div class="stat"><b data-from="${S.st0}">${streakCount()}</b><span>連續天數</span></div>
         <div class="stat"><b>${tm}</b><span>明天要複習</span></div></div>
-      </div>
+      </div>${ticketHTML()}
       <button class="btn block" data-a="open-set" data-id="${S.scope}">回單字本</button>
       <button class="btn ghost block" data-a="home">回首頁</button>${recapHTML()}</div>`;
   }
   const tomorrow=hwItems().filter(d=>P.cards[d.id]&&P.cards[d.id].due<=addDays(t,1)).length;
   return `<div class="wrap"><div class="card idx done-top">
-    <h1 class="title">${S.practice?'練習結束':'恭喜你！今天的單字背完了'}</h1>${stampSVG()}${scoreRing()}
-    <div class="grid3"><div class="stat"><b>${streakCount()}</b><span>連續天數</span></div>
+    <h1 class="title">${S.practice?'練習結束':'恭喜你！<span class="nb">今天的單字背完了</span>'}</h1>${scoreRing()}
+    <div class="grid3"><div class="stat"><b data-from="${S.st0}">${streakCount()}</b><span>連續天數</span></div>
       <div class="stat"><b>${tomorrow}</b><span>明天要複習</span></div></div>
-  </div>
+  </div>${ticketHTML()}
   <button class="btn block" data-a="report">回報給老師</button>
   <button class="btn ghost block" data-a="home">回首頁</button>${recapHTML()}</div>`;
 }
@@ -1744,7 +1766,7 @@ function viewFlip(){
     <div class="bar" aria-hidden="true"><i style="width:${Math.round((i+1)/s.items.length*100)}%"></i></div>
     <div class="deck ${i===s.items.length-1?'last':''}"><button class="card idx flipcard ${back?'flipped':''}" data-a="flipcard" aria-label="${esc(back?it.zh:it.w)}，點一下翻面"><span class="fc-in">
       <span class="fc-face fc-front" aria-hidden="${back}"><span class="word">${esc(it.w)}</span>${it.kk?`<span class="kk">[${esc(it.kk)}]</span>`:''}<span class="note">點一下翻面，左右滑換張</span></span>
-      <span class="fc-face fc-back" aria-hidden="${!back}"><span class="w2">${esc(it.w)}</span><span class="fc-meta">${posTag(it)}<span class="zh">${esc(it.zh)}</span></span>${it.ex?`<span class="ex"><span class="en">${esc(it.ex)}</span>${it.exzh?`<span class="cn">${esc(it.exzh)}</span>`:''}</span>`:''}${it.colloc?`<span class="colloc">${esc(it.colloc)}</span>`:''}</span></span></button></div>
+      <span class="fc-face fc-back" aria-hidden="${!back}"><span class="w2">${esc(it.w)}</span><span class="fc-meta">${posTag(it)}<span class="zh">${esc(it.zh)}</span></span>${it.ex?`<span class="ex"><span class="en">${markEx(it)}</span>${it.exzh?`<span class="cn">${esc(it.exzh)}</span>`:''}</span>`:''}${it.colloc?`<span class="colloc">${esc(it.colloc)}</span>`:''}</span></span></button></div>
     <div class="flipbar"><button class="btn ghost" style="flex:1" data-a="fprev" ${i===0?'disabled':''}>上一張</button>${spkBtn(it.w)}<button class="btn" style="flex:1" data-a="fnext" ${i===s.items.length-1?'disabled':''}>下一張</button></div>
     <p class="kbd"><kbd>←</kbd> <kbd>→</kbd> 換張　<kbd>空白鍵</kbd> 翻面</p></div>`;
 }
@@ -1754,7 +1776,7 @@ function viewFlip(){
 function hit(txt,q){ const s=String(txt||''), i=q?s.toLowerCase().indexOf(q.toLowerCase()):-1; return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+q.length))+'</mark>'+esc(s.slice(i+q.length)) }
 function browseRow(it){
   const c=P.cards[it.id], sg=stage(c), open=uiFlag.open===it.id, q=uiFlag.q||'';
-  return `<div class="item"><button data-a="toggle" data-id="${it.id}" aria-expanded="${open}">
+  return `<div class="item" data-k="${it.id}"><button data-a="toggle" data-id="${it.id}" aria-expanded="${open}">
       <span><b>${hit(it.w,q)}</b> ${posTag(it)} <span class="note">${hit(it.zh,q)}</span></span>
       <span class="tag ${sg}">${STAGE_ZH[sg]}</span></button>
       ${open?`<div class="detail">${wordCard(it,{extra:`<p class="note">${dueText(c)}</p>`}).replace('card idx stack','stack')}</div>`:''}</div>`;
@@ -1767,7 +1789,7 @@ function browseGroups(){
 function browseList(){
   const q=(uiFlag.q||'').trim().toLowerCase(), st=uiFlag.st||'';
   const gs=browseGroups().map(g=>({s:g.s,items:g.items.filter(it=>(!st||stage(P.cards[it.id])===st)&&(!q||it.w.toLowerCase().includes(q)||String(it.zh).toLowerCase().includes(q)))})).filter(g=>g.items.length)
-    .map(g=>({items:g.items,cls:'list grid2',head:`<h2 style="font-size:1.1rem;margin:16px 0 0">${esc(g.s.name)} <span class="note">${g.items.length} 個字</span></h2>`}));
+    .map(g=>({items:g.items,cls:'list grid2',head:`<h2 data-k="s:${g.s.id}" style="font-size:1.1rem;margin:16px 0 0">${esc(g.s.name)} <span class="note">${g.items.length} 個字</span></h2>`}));
   return gs.length?listHTML(gs,browseRow):(LIST=null,`<p class="lead" role="status">${q||st?'沒有符合的單字。':'老師還沒有出功課，這裡會列出功課裡的單字。'}</p>`);
 }
 function viewBrowse(){
@@ -2162,7 +2184,7 @@ function render(){
   const y0=window.scrollY;
   /* 給動畫用的情境：是不是同一頁、測驗走到哪一步 */
   const qe=v==='session'&&S?S.queue[0]:null, sameQ=!!qe&&qe===lastQ&&app.dataset.page==='session';
-  const fx={page:v,step:!qe?'':S.phase==='fb'?'fb':sameQ&&S.phase===lastPhase?'hint':'new',ok:!!(qe&&S.last&&S.last.correct),combo:qe?S.combo||0:0,changed:v==='flip'&&uiFlag.fi!==lastFi?'flip':'',dir:(uiFlag.fi||0)<(lastFi||0)?-1:1};
+  const fx={page:v,step:!qe?'':S.phase==='fb'?'fb':sameQ&&S.phase===lastPhase?'hint':'new',ok:!!(qe&&S.last&&S.last.correct),combo:qe?S.combo||0:0,torn:()=>{ if(S) S.torn=true },changed:v==='flip'&&uiFlag.fi!==lastFi?'flip':'',dir:(uiFlag.fi||0)<(lastFi||0)?-1:1};
   lastQ=qe; lastPhase=qe?S.phase:''; lastFi=v==='flip'?uiFlag.fi:null;
   if(booting&&v!=='teacher'&&v!=='gate'){ app.innerHTML='<div class="wrap">'+loader('正在翻開單字本')+'</div>'; lastKey=null; return }
   if(v==='parent') html=viewParent();
@@ -2211,7 +2233,19 @@ function findBooks(q){
   app.querySelectorAll('.g2.desk>.book').forEach(b=>{ const ok=!q||b.querySelector('.bk-name').textContent.toLowerCase().includes(q); b.hidden=!ok; if(ok) n++ });
   const e=app.querySelector('#bookn'); if(e){ e.hidden=!q; e.textContent=n?`找到 ${n} 本`:'沒有符合的單字本。' }
 }
-function findWords(){ uiFlag.ln=0; app.querySelector('#wlist').innerHTML=browseList(); watchMore() }
+function findWords(){
+  uiFlag.ln=0; const box=app.querySelector('#wlist'), put=()=>{ box.innerHTML=browseList() };
+  if(FX) FX.shift('#wlist [data-k]',put,{box}); else put();
+  watchMore();
+}
+/* 選好要背的單字本：那本先滑到最上面，再回首頁。中途按了別的地方就停在原處 */
+let pickT=0;
+function pickBook(id){
+  const home=()=>{ go('home'); window.scrollTo(0,0) }; uiFlag={};
+  if(!FX||!FX.on()) return home();
+  FX.shift('.book',()=>{ render(); window.scrollTo(0,0) },{lift:id,d:520});
+  pickT=setTimeout(()=>{ if(view==='books') home() },820);
+}
 app.addEventListener('input',e=>{
   const k=e.target.dataset&&e.target.dataset.find; if(!k) return;
   if(k==='books') findBooks(e.target.value); else if(k==='words'){ uiFlag.q=e.target.value; findWords() }
@@ -2220,6 +2254,7 @@ let lastKey, prevView='home', setFrom='home';
 function go(v){ view=v; HOMEMSG=''; uiFlag.msg=''; uiFlag.err=''; render() }
 
 app.addEventListener('click',async e=>{
+  clearTimeout(pickT);
   const b=e.target.closest('[data-a]'); if(!b) return;
   const a=b.dataset.a;
   if(a==='speak') return say(b.dataset.w);
@@ -2252,8 +2287,8 @@ app.addEventListener('click',async e=>{
   else if(a==='calday'){ uiFlag.cd=uiFlag.cd===b.dataset.d?null:b.dataset.d; render() }
   else if(a==='addbook'){ uiFlag.addbook=!uiFlag.addbook; render(); const i=app.querySelector('#setname'); if(i) i.focus() }
   else if(a==='open-set'){ rememberSet(b.dataset.id); setFrom=(view==='books')?'books':(view==='home'||view==='me')?'home':setFrom; uiFlag={setId:b.dataset.id}; go('set') }
-  else if(a==='hw-focus'){ P.hwFocus=b.dataset.id; saveP(); uiFlag={}; go('home'); window.scrollTo(0,0) }
-  else if(a==='pick-set'){ rememberSet(b.dataset.id); uiFlag={}; go('home'); window.scrollTo(0,0) }
+  else if(a==='hw-focus'){ P.hwFocus=b.dataset.id; saveP(); pickBook(b.dataset.id) }
+  else if(a==='pick-set'){ rememberSet(b.dataset.id); pickBook(b.dataset.id) }
   else if(a==='start-set'){ rememberSet(b.dataset.id); if(buildSession(false,b.dataset.id)) go('session') }
   else if(a==='daily'){ P.daily=clamp(quota().newPer+Number(b.dataset.d),1,30); saveP(); render() }
   else if(a==='practice-set'){ if(buildSession(true,b.dataset.id)) go('session') }

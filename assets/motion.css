@@ -129,11 +129,30 @@ html[data-speaking] .spk::before{ animation:wave 1.15s ease-out infinite } html[
 
 /* ---- 完成頁 ---- */
 .done-top{ position:relative; display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px 22px; align-items:center }
-.done-top .title{ grid-column:1/-1; padding-right:min(34%,132px); min-height:2.5em }
+.done-top .title{ grid-column:1/-1 } .nb{ display:inline-block }
 .ring{ position:relative; width:112px; height:112px } .ring svg{ width:100%; height:100%; transform:rotate(-90deg) } .ring circle{ fill:none; stroke:var(--line); stroke-width:3 } .ring .v{ stroke:var(--good); stroke-linecap:round }
 .ring b{ position:absolute; inset:0; display:grid; place-content:center; font:400 1.7rem/1 var(--serif); text-align:center } .ring small{ display:block; font:.72rem var(--ui); color:var(--muted); margin-top:5px }
 .done-top .grid3{ grid-template-columns:repeat(2,minmax(0,1fr)) }
-.stamp{ position:absolute; right:-4px; top:-14px; width:min(34%,126px); color:var(--accent-text); transform:rotate(-11deg); opacity:.92; pointer-events:none }
+/* 打卡票：兩片紙沿著一排小圓孔接在一起，撕下右邊那片才蓋郵戳。票是紙，深色模式也維持米色 */
+.tk{ --paper:#FBF3E0; --stub:#F1E2C3; --ink:#2A2F2A; --ink2:#6A5636; --hole:radial-gradient(circle at 50%,#0000 3px,#000 3.6px); display:flex; flex-direction:column; align-items:center; gap:12px; outline:none; text-align:center }
+:root[data-theme=dark] .tk{ --paper:#E9DEC5; --stub:#DCCBA6 } @media (prefers-color-scheme:dark){ :root:not([data-theme=light]) .tk{ --paper:#E9DEC5; --stub:#DCCBA6 } }
+.tk-in{ display:flex; justify-content:center; width:100%; max-width:440px; min-height:180px; color:var(--ink) }
+/* 紙在 ::before，圓孔用遮罩挖；影子放在外層，不用整塊套濾鏡，舊手機才不會慢 */
+.tk-main,.tk-stub{ position:relative; isolation:isolate; box-shadow:0 1px 2px #0002,0 16px 18px -14px #0006 } .tk-main::before,.tk-stub::before{ content:""; position:absolute; inset:0; z-index:-1 }
+.tk-main{ flex:0 1 auto; width:calc(100% - 92px); display:grid; grid-template-columns:36% minmax(0,1fr); border-radius:5px 0 0 5px }
+.tk-main::before{ background:var(--paper); border-radius:inherit;
+  -webkit-mask:var(--hole) calc(100% + 6px) 0/12px 12px repeat-y,linear-gradient(#000,#000) 0 0/calc(100% - 6px) 100% no-repeat; mask:var(--hole) calc(100% + 6px) 0/12px 12px repeat-y,linear-gradient(#000,#000) 0 0/calc(100% - 6px) 100% no-repeat }
+.tk-art{ margin:8px 0 8px 8px; background:#EBD9B8 62% 66%/auto 150% no-repeat; border-radius:2px }
+.tk-side{ display:flex; flex-direction:column; justify-content:center; align-items:center; gap:4px; min-width:0; padding:12px 16px 12px 12px; text-align:center }
+.tk-side b{ font:400 1.3rem/1.2 var(--serif); font-size:clamp(19px,1.3rem,22px); white-space:nowrap } .tk-side>span{ font-size:clamp(12px,.8rem,14px); color:var(--ink2); white-space:nowrap }
+.tk-slot{ position:relative; width:92px; height:92px; flex:none; margin-bottom:4px; border:1.5px dashed #6A563666; border-radius:50% } .torn .tk-slot{ border-color:transparent }
+.stamp{ position:absolute; left:-7px; top:-5px; width:119px; max-width:none; color:#7A4A22; transform:rotate(-11deg); transform-origin:43% 50%; opacity:.92; pointer-events:none } .tk:not(.torn) .stamp{ visibility:hidden }
+.tk-stub{ font:inherit; color:inherit; flex:none; width:92px; margin:0; padding:12px 8px 12px 14px; border:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; background:none; border-radius:0 5px 5px 0; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; transform-origin:0 100%; z-index:4 }
+.tk-stub::before{ background:var(--stub); border-radius:inherit;
+  -webkit-mask:var(--hole) -6px 0/12px 12px repeat-y,linear-gradient(#000,#000) 6px 0/100% 100% no-repeat; mask:var(--hole) -6px 0/12px 12px repeat-y,linear-gradient(#000,#000) 6px 0/100% 100% no-repeat }
+.tk-stub:active{ cursor:grabbing } .tk-stub:focus-visible{ outline:2px solid var(--ink); outline-offset:-8px } .tk:focus-visible .tk-in{ outline:2px solid var(--accent); outline-offset:4px }
+.tk-stub b{ font:400 44px/1 var(--serif) } .tk-stub small{ font-size:13px } .tk-stub i{ font-style:normal; font-size:clamp(12px,.8rem,14px); color:var(--ink2); margin-top:12px; padding-top:8px; border-top:1px solid #6A563640 }
+@media (max-width:359px){ .tk-main{ grid-template-columns:24% minmax(0,1fr) } .tk-side{ padding-inline:8px 12px } }
 .recap{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); column-gap:26px }
 .recap li{ display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line); min-width:0 }
 .recap b{ font:400 1.25rem/1.2 var(--serif); overflow-wrap:anywhere } .recap .note{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -157,6 +176,23 @@ html[data-speaking] .spk::before{ animation:wave 1.15s ease-out infinite } html[
 .item .detail{ overflow:hidden }
 .more{ align-self:center }
 mark{ background:var(--accent-soft); color:inherit; padding:0 1px }
+.list .item{ position:relative }
+#wlist{ position:relative } #wlist>.out{ position:absolute; inset:0; margin:0; pointer-events:none; border:0; background:none }
+.book.lift{ z-index:3; background:var(--surface); box-shadow:0 18px 34px -20px #0008 }
+
+/* ---- 例句畫重點：用 SVG 畫兩筆，疊在字的後面 ---- */
+:root{ --hl:#F2C14E; --hl-o:.5 } :root[data-theme=dark]{ --hl:#E8A93C; --hl-o:.4 }
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]){ --hl:#E8A93C; --hl-o:.4 } }
+.ex .en{ isolation:isolate }
+mark.hl{ position:relative; background:none; padding:0; white-space:nowrap }
+.hl svg{ position:absolute; z-index:-1; left:-.16em; bottom:-.04em; width:calc(100% + .32em); height:1.12em; overflow:visible; opacity:var(--hl-o); pointer-events:none } .hl svg.on{ width:calc(100% + .6em) }
+.hl path{ fill:none; stroke:var(--hl); stroke-dasharray:1 1; animation:pen .46s calc(.35s + var(--k,0)*.26s) cubic-bezier(.5,.1,.3,1) backwards } .hl path+path{ animation-duration:.34s; animation-delay:calc(.74s + var(--k,0)*.26s) }
+.flipcard:not(.flipped) .hl path,.calm .hl path{ animation:none }
+@keyframes pen{ from{ stroke-dashoffset:1 } }
+@media (forced-colors:active){ mark.hl{ text-decoration:underline } .hl svg{ display:none } }
+
+/* ---- 數字一位一位滾：疊在原本的數字上，滾完就拿掉 ---- */
+.nf-on{ position:relative; color:transparent!important } .nf{ --number-flow-mask-height:.1em; position:absolute; left:0; right:0; top:0; text-align:inherit; white-space:nowrap; pointer-events:none }
 
 /* ---- 我的：學習足跡 ---- */
 .trail{ display:grid; grid-template-columns:repeat(14,minmax(0,1fr)); gap:5px; align-items:end; height:92px } .trail span{ display:flex; flex-direction:column; justify-content:flex-end; height:100%; gap:5px; text-align:center; font-size:.68rem; color:var(--muted) }

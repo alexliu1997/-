@@ -17,7 +17,7 @@
   /* ---------- 進場順序 ---------- */
   const DEPTH={setup:0,home:0,me:0,parent:0,teacher:0,books:1,cal:1,browse:1,report:1,typesetup:1,set:2,flip:2,session:3,done:4};
   const NUM='.hm-nums b,.desk-summary b,.nums b,.kpis b,.stat b,.bignum,.sumrow b';
-  let prev=null, firstHome=true, theming=false;
+  let prev=null, firstHome=true, theming=false, moving=false;
 
   function rise(els,o){
     o=o||{}; let i=0;
@@ -33,13 +33,28 @@
     (function step(t){ if(!n.isConnected) return; const k=Math.min(1,Math.max(0,(t-t0)/dur)), e=1-Math.pow(1-k,4);
       n.data=k<1?m[1]+Math.round(from+(to-from)*e)+m[3]:full; if(k<1) requestAnimationFrame(step) })(performance.now());
   }
+  const STEP='.stepper b', numOf=b=>parseInt(b.firstChild&&b.firstChild.nodeType===3?b.firstChild.data:b.textContent,10);
+  /* 數字一位一位滾（number-flow）：滾的那份疊在原本的數字上，滾完就拿掉，靜止時和原本完全一樣。
+     套件沒載入、瀏覽器太舊、或數字後面帶著字，就用上面的 count() */
+  function roll(b,from,wait){
+    const NF=window.NumberFlow, n=b.firstChild; if(!NF||b.childNodes.length!==1||n.nodeType!==3||!/^\d{1,5}$/.test(n.data)) return false;
+    const to=+n.data; if(from===to||isNaN(from)) return true;
+    const box=document.createElement('fx-num'), f=new NF();
+    box.className='nf'; box.setAttribute('aria-hidden','true'); box.style.color=getComputedStyle(b).color; box.append(f);
+    f.format={useGrouping:false}; f.transformTiming={duration:720,easing:OUT}; f.opacityTiming={duration:320,easing:'ease-out'};
+    b.classList.add('nf-on'); b.append(box); f.update(from);
+    const g=document.createRange(); g.selectNodeContents(n); const A=g.getBoundingClientRect(), B=f.getBoundingClientRect(); box.style.top=(A.top+A.height/2-B.top-B.height/2)+'px';
+    setTimeout(()=>f.isConnected&&f.update(to),(wait||0)+20);
+    setTimeout(()=>{ box.remove(); b.classList.remove('nf-on') },(wait||0)+860);
+    return true;
+  }
   const widths=()=>$$('#app .bar>i').map(i=>i.style.width);
 
   /* ---------- 離場：舊畫面複製一份淡出，新畫面同時進來 ---------- */
   function ghost(app,dir,only){
     const src=only||app.querySelector('.hm,.wrap'); if(!src||src.getElementsByTagName('*').length>700) return;
     const r=src.getBoundingClientRect(), g=document.createElement('div'); g.className='fx-ghost'; g.setAttribute('aria-hidden','true'); g.inert=true;
-    const c=src.cloneNode(true); c.removeAttribute('id'); $$('[id],[name],[data-a],[data-form]',c).forEach(x=>['id','name','data-a','data-form'].forEach(k=>x.removeAttribute(k)));
+    const c=src.cloneNode(true); c.removeAttribute('id'); $$('.nf',c).forEach(x=>{ x.parentNode.classList.remove('nf-on'); x.remove() }); $$('[id],[name],[data-a],[data-form]',c).forEach(x=>['id','name','data-a','data-form'].forEach(k=>x.removeAttribute(k)));
     c.style.cssText+=`;position:absolute;margin:0;left:${r.left}px;top:${r.top}px;width:${r.width}px;max-width:none`;
     const wrapEl=document.createElement('div'); wrapEl.className='fx-ghost-in'; wrapEl.id=''; wrapEl.dataset.page=app.dataset.page; wrapEl.append(c); g.append(wrapEl); document.body.append(g);
     /* 封面畫布複製不到內容，把目前這一格貼過去 */
@@ -52,7 +67,7 @@
   function before(app,ctx){
     if(!on()){ prev=null; return }
     const page=app.dataset.page;
-    prev={page,bars:widths(),nums:$$(NUM,app).map(x=>parseInt(x.textContent,10)),tab:tabRect()};
+    prev={page,bars:widths(),nums:$$(NUM,app).map(numOf),step:$$(STEP,app).map(numOf),tab:tabRect()};
     if(!page||theming) return;
     if(page!==ctx.page) ghost(app,Math.sign((DEPTH[ctx.page]||0)-(DEPTH[page]||0)));
     else if(ctx.page==='session'&&ctx.step==='new') $$('.qbody',app).forEach(x=>ghost(app,1,x));
@@ -60,12 +75,17 @@
   const tabRect=()=>{ const s=document.querySelector('#app .tabbar [aria-current=page]'); return s?s.getBoundingClientRect():null };
 
   function after(app,ctx){
+    if(ctx.page==='done') ticket(app,ctx.torn);
     if(!on()) return;
     const page=ctx.page, same=prev&&prev.page===page, x=same||!prev?0:Math.sign((DEPTH[page]||0)-(DEPTH[prev.page]||0))*22;
     /* 進度條：從舊的長度長到新的長度 */
+    if(moving) return;   // 清單正在換位置，數字和進度條不用再動
     $$('.bar>i',app).forEach((i,k)=>{ const w=i.style.width, o=same&&prev.bars[k]!=null?prev.bars[k]:(page==='session'?w:'0%'); if(o!==w&&seenY(i)) anim(i,[{width:o},{width:w}],{duration:same?620:900,delay:same?0:180}) });
-    $$(NUM,app).forEach((b,k)=>{ if(!seenY(b)) return; const v=parseInt(b.textContent,10); if(isNaN(v)) return;
-      if(!same) count(b,0,120+Math.min(k,8)*50); else if(prev.nums[k]!==v&&!isNaN(prev.nums[k])) anim(b,[{opacity:.2,transform:`translateY(${v>prev.nums[k]?10:-10}px)`},{opacity:1,transform:'none'}],{duration:300}) });
+    $$(NUM,app).forEach((b,k)=>{ if(!seenY(b)) return; const v=numOf(b); if(isNaN(v)) return;
+      const st=+(b.dataset.from||v), go=(from,wait)=>roll(b,from,wait)||count(b,from,wait);
+      if(!same) st!==v?go(st,700):go(0,120+Math.min(k,8)*50);   // 連續天數從昨天的數字滾到今天，其他從 0 開始
+      else if(prev.nums[k]!==v&&!isNaN(prev.nums[k])) roll(b,prev.nums[k])||anim(b,[{opacity:.2,transform:`translateY(${v>prev.nums[k]?10:-10}px)`},{opacity:1,transform:'none'}],{duration:300}) });
+    if(same) $$(STEP,app).forEach((b,k)=>roll(b,prev.step[k]));
     const t=tabRect(); if(t&&prev&&prev.tab&&Math.abs(t.left-prev.tab.left)>2){ const el=app.querySelector('.tabbar [aria-current=page] .tabmark'); anim(el,[{transform:`translateX(${prev.tab.left-t.left}px) scaleX(${prev.tab.width/t.width})`},{transform:'none'}],{duration:460}) }
     if(theming) return;
     if(page==='session') return session(app,ctx,same);
@@ -135,17 +155,63 @@
     app.addEventListener('click',e=>{ if(block&&e.target.closest('.flipcard')){ e.stopPropagation(); e.preventDefault() } },true);
   }
 
+  /* ---------- 清單換位置：換之前記下每一項在哪，換完從舊位置滑到新位置；新來的淡入，離開的淡出 ---------- */
+  function shift(sel,change,o){
+    if(!on()) return change();
+    o=o||{}; const at=e=>{ const r=e.getBoundingClientRect(); return r.height&&r.bottom>0&&r.top<innerHeight?r:null }, old=new Map();
+    $$(sel).forEach(e=>{ const r=at(e); if(r) old.set(e.dataset.k,{e,r}) });
+    moving=true; try{ change() }finally{ moving=false }
+    $$(sel).forEach(e=>{ const r=at(e), a=old.get(e.dataset.k); old.delete(e.dataset.k); if(!r) return;
+      if(!a) return void anim(e,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:280,delay:70});
+      const x=a.r.left-r.left, y=a.r.top-r.top, up=e.dataset.k===o.lift; if(Math.abs(x)+Math.abs(y)<1) return;
+      if(up) e.classList.add('lift');
+      anim(e,[{transform:`translate3d(${x}px,${y}px,0)`},{transform:'none'}],{duration:o.d||380}).onfinish=()=>up&&e.classList.remove('lift') });
+    if(!o.box||!old.size) return;
+    const b=o.box.getBoundingClientRect(), out=document.createElement('div'); out.className='list out'; out.inert=true; out.setAttribute('aria-hidden','true');
+    old.forEach(({e,r})=>{ $$('[data-a]',e).forEach(x=>x.removeAttribute('data-a')); e.removeAttribute('data-k'); e.style.cssText+=`;position:absolute;margin:0;left:${r.left-b.left}px;top:${r.top-b.top}px;width:${r.width}px;height:${r.height}px`; out.append(e) });
+    o.box.append(out); out.animate([{opacity:1},{opacity:0}],{duration:120,easing:'ease-out',fill:'forwards'}).onfinish=()=>out.remove();
+  }
+
+  /* ---------- 完成頁：撕票根，蓋郵戳 ---------- */
+  function slam(s,wait){
+    anim(s,[{opacity:0,transform:'rotate(-34deg) scale(2.7)',offset:0},{opacity:1,transform:'rotate(-11deg) scale(.93)',offset:.62},{transform:'rotate(-11deg) scale(1.03)',offset:.8},{opacity:1,transform:'rotate(-11deg)'}],{duration:640,delay:wait,easing:'cubic-bezier(.5,0,.6,1)'});
+    setTimeout(()=>{ if(!s.isConnected) return; play('stamp'); const r=s.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,60,{spread:1.7}); anim(s.closest('.tk-in'),[{transform:'translateY(3px)'},{transform:'none'}],{duration:260,easing:SPRING}) },wait+390);
+    setTimeout(()=>s.isConnected&&rain(),wait+600);
+  }
+  /* 票根可以按、可以拖：往外拖到底就撕下來，拖不到一半放手會彈回去 */
+  function ticket(app,torn){
+    const tk=app.querySelector('.tk'), stub=tk&&tk.querySelector('.tk-stub'); if(!stub) return;
+    let g=null, p=0, dragged=false, gone=false;
+    const pose=v=>`translate3d(${v*6}px,0,0) rotate(${v*13}deg)`, put=v=>{ p=Math.max(0,Math.min(1,v)); stub.style.transform=p?pose(p):'' };
+    const hint=on()?anim(stub,[{transform:'none'},{transform:pose(.32),offset:.4},{transform:'none'}],{duration:900,delay:1500,easing:'ease-in-out',fill:'none'}):null;
+    /* 票根拿掉之後：換說明文字，用鍵盤撕的人焦點留在票上 */
+    function stamped(){ const had=document.activeElement===stub, n=tk.querySelector('.note'); stub.remove(); if(n) n.textContent='今天的郵戳蓋好了。'; if(had) tk.focus({preventScroll:true}) }
+    function tear(dx,dy){
+      if(gone) return; gone=true; if(torn) torn(); if(hint) hint.cancel(); play('flip');
+      if(!on()){ tk.classList.add('torn'); return stamped() }
+      const end=pose(1), main=tk.querySelector('.tk-main'); stub.style.pointerEvents='none';
+      stub.animate([{transform:pose(p)},{transform:end}],{duration:Math.round(260*(1-p)),easing:'cubic-bezier(.5,0,.9,.6)',fill:'forwards'}).onfinish=()=>{
+        stub.animate([{transform:end,opacity:1},{transform:`translate3d(${Math.max(20,Math.min(90,dx||46))}px,${190+Math.min(60,Math.max(0,dy||0))}px,0) rotate(52deg)`,opacity:0}],{duration:560,easing:'cubic-bezier(.45,0,.9,.55)',fill:'forwards'});
+        const x=stub.offsetWidth/2; tk.classList.add('torn');
+        const go=main.animate([{transform:'none'},{transform:`translateX(${x}px)`}],{duration:560,easing:OUT,fill:'forwards'});
+        go.onfinish=()=>{ go.cancel(); stamped() };   // 票根離開後，票自己就會置中，不用再推
+        slam(tk.querySelector('.stamp'),160) };
+    }
+    stub.addEventListener('pointerdown',e=>{ if(e.button||gone) return; if(hint) hint.cancel(); g={x:e.clientX,y:e.clientY,id:e.pointerId}; dragged=false; try{ stub.setPointerCapture(e.pointerId) }catch(_){} });
+    stub.addEventListener('pointermove',e=>{ if(!g||e.pointerId!==g.id||gone) return; const dx=e.clientX-g.x, dy=e.clientY-g.y; if(!dragged&&Math.hypot(dx,dy)<7) return; dragged=true;
+      const v=Math.max(dx,Math.abs(dy)*.75)/104; if(on()) put(v); if(v>=1) tear(dx,dy) });
+    const up=e=>{ if(!g||e.pointerId!==g.id) return; g=null; if(gone||!dragged) return; if(p>.5) return tear(); const from=p; put(0); if(on()&&from) anim(stub,[{transform:pose(from)},{transform:'none'}],{duration:420,easing:SPRING}) };
+    stub.addEventListener('pointerup',up); stub.addEventListener('pointercancel',up);
+    stub.addEventListener('click',e=>{ if(dragged&&e.detail){ dragged=false; return } tear() });
+  }
+
   /* ---------- 完成頁：成績環、郵戳、花瓣 ---------- */
   function done(app){
     const q=s=>app.querySelector(s);
     rise([q('.done-top'),q('.done-top .title')],{y:16,gap:90,d:700}); rise($$('.grid3>.stat',app),{wait:260,gap:90});
     const v=q('.ring .v'); if(v) anim(v,[{strokeDashoffset:'100'},{strokeDashoffset:v.style.strokeDashoffset}],{duration:1500,delay:260});
     rise($$('.recap li',app),{wait:520,gap:36,x:-12,y:0}); rise($$('.wrap>.btn',app),{wait:420,gap:70});
-    const s=q('.stamp');
-    if(s){ anim(s,[{opacity:0,transform:'rotate(-34deg) scale(2.7)',offset:0},{opacity:1,transform:'rotate(-11deg) scale(.93)',offset:.62},{transform:'rotate(-11deg) scale(1.03)',offset:.8},{opacity:1,transform:'rotate(-11deg)'}],{duration:640,delay:900,easing:'cubic-bezier(.5,0,.6,1)'});
-      setTimeout(()=>{ if(!s.isConnected) return; play('stamp'); const r=s.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,60,{spread:1.7}); anim(q('.done-top'),[{transform:'translateY(3px)'},{transform:'none'}],{duration:260,easing:SPRING}) },1290);
-      setTimeout(()=>s.isConnected&&rain(),1500);
-    }
+    rise([q('.tk')],{y:18,wait:340,d:640}); const s=q('.tk.torn .stamp'); if(s) slam(s,900);
   }
 
   /* ---------- 花瓣／雪／葉：答對和完成時灑出來 ---------- */
@@ -191,5 +257,5 @@
   function config(o){ if('motion' in o) want=o.motion; if('sfx' in o) sfx=o.sfx; sync() }
 
   sync();
-  window.DWFX={on,config,before,after,burst,play,theme,open,swipe,rise};
+  window.DWFX={on,config,before,after,burst,play,theme,open,swipe,rise,shift};
 })();
